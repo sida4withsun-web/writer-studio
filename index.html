@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f1e7">
+<title>Writer Studio · 소설 집필 보조</title>
+<meta name="description" content="OpenRouter API를 연동한 모바일 소설 집필·퇴고 보조 도구">
+<style>
+  :root{
+    --bg:#f6f1e7;
+    --surface:#fffdf8;
+    --surface-2:#f1eadc;
+    --ink:#2b2620;
+    --muted:#7a7065;
+    --line:#e3d9c8;
+    --accent:#b4532a;
+    --accent-ink:#ffffff;
+    --accent-soft:#f6e3d7;
+    --ok:#3a7d44;
+    --danger:#b3261e;
+    --danger-soft:#fbe9e7;
+    --warn:#9a6700;
+    --shadow:0 2px 10px rgba(60,44,24,.06);
+  }
+  html[data-theme="dark"]{
+    --bg:#1b1917;
+    --surface:#24211e;
+    --surface-2:#2e2a26;
+    --ink:#ece6db;
+    --muted:#a59b8d;
+    --line:#3a342e;
+    --accent:#e08a5b;
+    --accent-ink:#22150d;
+    --accent-soft:#3b2a20;
+    --ok:#7fbf88;
+    --danger:#ff8a7a;
+    --danger-soft:#3a211d;
+    --warn:#e3b341;
+    --shadow:0 2px 10px rgba(0,0,0,.25);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    font-size:15px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body.modal-open{overflow:hidden}
+  button,input,select,textarea{font-family:inherit;font-size:16px;color:inherit}
+  button{cursor:pointer}
+
+  /* ---------- header ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    background:var(--bg);
+    border-bottom:1px solid var(--line);
+    padding-top:env(safe-area-inset-top);
+  }
+  .topbar-inner{
+    max-width:760px;margin:0 auto;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 14px 6px;
+  }
+  .brand{display:flex;align-items:center;gap:9px;min-width:0}
+  .brand-mark{
+    width:34px;height:34px;flex:0 0 34px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--accent);color:var(--accent-ink);font-size:18px;
+  }
+  .brand strong{display:block;font-size:16px;letter-spacing:-.01em;line-height:1.2;white-space:nowrap}
+  .brand small{display:block;font-size:11px;color:var(--muted);line-height:1.2}
+  .top-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .statusbar-inner{max-width:760px;margin:0 auto;padding:0 14px 7px}
+  .status-btn{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:transparent;border:none;padding:2px 0;text-align:left;
+    font-size:12px;color:var(--muted);
+  }
+  .status-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .status-key{flex:0 0 auto;font-weight:600}
+  .status-key.missing{color:var(--danger)}
+  .status-key.ready{color:var(--ok)}
+
+  /* ---------- layout ---------- */
+  .wrap{
+    max-width:760px;margin:0 auto;
+    padding:12px 14px calc(92px + env(safe-area-inset-bottom));
+  }
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:14px;
+    margin-bottom:12px;
+    box-shadow:var(--shadow);
+  }
+  .field-label{display:block;font-size:13px;font-weight:700;letter-spacing:.01em;margin-bottom:7px}
+  .hint{font-size:12px;color:var(--muted);line-height:1.55;margin:8px 0 0}
+  .hint-inline{font-size:11.5px;color:var(--muted);line-height:1.45}
+  .hint-warn{font-size:12px;color:var(--warn);margin:8px 0 0;line-height:1.5}
+  .row-between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .row-gap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .row-gap-sm{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .mt{margin-top:12px}
+  .mt-s{margin-top:8px}
+  .dot{color:var(--line);padding:0 4px}
+
+  /* ---------- controls ---------- */
+  .input{
+    width:100%;
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--surface-2);
+    color:var(--ink);
+    font-size:16px;
+    line-height:1.5;
+    outline:none;
+  }
+  .input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  select.input{appearance:auto;min-height:44px}
+  .textarea-small{resize:vertical;min-height:64px}
+  .manuscript{
+    width:100%;min-height:220px;resize:vertical;
+    padding:13px 13px;
+    border:1px solid var(--line);border-radius:14px;
+    background:var(--surface-2);color:var(--ink);
+    font-family:"Nanum Myeongjo","AppleMyungjo","Batang",Georgia,serif;
+    font-size:16.5px;line-height:1.8;
+    outline:none;
+  }
+  .manuscript:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  textarea::placeholder,input::placeholder{color:var(--muted);opacity:.75}
+  .count-row{font-size:12px;color:var(--muted);margin-top:7px;text-align:right}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    padding:10px 14px;
+    border-radius:12px;
+    border:1px solid var(--line);
+    background:var(--surface);
+    color:var(--ink);
+    font-size:14px;font-weight:600;
+    line-height:1.2;
+    transition:transform .06s ease,background .15s ease,border-color .15s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+  .btn-small{padding:8px 11px;font-size:13px;border-radius:10px}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+  .btn-danger{color:var(--danger);border-color:var(--danger)}
+  .btn-danger-outline{color:var(--danger);border-color:var(--danger);background:transparent}
+  .btn-block{width:100%;padding:13px 14px;font-size:15px}
+  .icon-btn{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:42px;height:42px;
+    border-radius:12px;
+    border:1px solid var(--line);
+    background:var(--surface);
+    font-size:18px;line-height:1;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .link-btn{
+    border:none;background:none;padding:2px 0;
+    color:var(--accent);font-size:12.5px;font-weight:600;
+    text-decoration:underline;text-underline-offset:2px;
+  }
+
+  /* ---------- action buttons ---------- */
+  .action-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .action-btn{
+    min-height:52px;
+    padding:10px 8px;
+    border-radius:13px;
+    border:1px solid var(--line);
+    background:var(--surface-2);
+    color:var(--ink);
+    font-size:13.5px;font-weight:700;
+    line-height:1.35;
+    transition:transform .06s ease,border-color .15s ease,background .15s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .action-btn:active{transform:scale(.97);border-color:var(--accent);background:var(--accent-soft)}
+  .action-btn:disabled{opacity:.45}
+
+  /* ---------- output ---------- */
+  .status-text{font-size:12px;color:var(--muted);white-space:nowrap}
+  .output{
+    margin-top:8px;
+    min-height:150px;
+    max-height:58vh;
+    overflow-y:auto;
+    padding:13px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:var(--surface-2);
+    white-space:pre-wrap;
+    word-break:break-word;
+    overflow-wrap:anywhere;
+    font-family:"Nanum Myeongjo","AppleMyungjo","Batang",Georgia,serif;
+    font-size:16px;line-height:1.8;
+  }
+  .output .placeholder{color:var(--muted);font-family:inherit;font-size:14px;opacity:.8}
+  .output-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .error-box{
+    margin-top:10px;
+    padding:11px 12px;
+    border:1px solid var(--danger);
+    border-radius:12px;
+    background:var(--danger-soft);
+    color:var(--danger);
+    font-size:13.5px;line-height:1.5;
+    word-break:break-word;
+  }
+  .error-title{font-weight:800}
+  .error-hint{margin-top:3px}
+  .error-detail{margin-top:6px;font-size:11.5px;opacity:.8;word-break:break-all}
+
+  /* ---------- presets ---------- */
+  .chip-row{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    padding:7px 12px;border-radius:999px;
+    border:1px solid var(--line);background:var(--surface-2);
+    color:var(--ink);font-size:13px;font-weight:600;line-height:1.25;
+    max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .chip.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+  .preset-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .ptab{
+    display:inline-flex;align-items:center;gap:5px;
+    padding:8px 12px;border-radius:11px;
+    border:1px solid var(--line);background:var(--surface-2);
+    color:var(--ink);font-size:13.5px;font-weight:700;line-height:1.25;
+    max-width:100%;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .ptab .ptab-title{max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ptab.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .ptab .ptab-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 7px}
+  .mini-badge{
+    font-size:11.5px;font-weight:700;color:var(--ok);
+    border:1px solid var(--ok);
+    padding:2px 8px;border-radius:999px;white-space:nowrap;
+  }
+  .dirty-note{color:var(--warn) !important;font-weight:600}
+  .empty-state{
+    padding:18px 14px;text-align:center;
+    font-size:13px;color:var(--muted);
+    border:1px dashed var(--line);border-radius:14px;margin-top:10px;
+  }
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+
+  /* ---------- guide ---------- */
+  .step{display:flex;gap:12px;align-items:flex-start}
+  .step-num{
+    flex:0 0 30px;width:30px;height:30px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--accent);color:var(--accent-ink);
+    font-size:14px;font-weight:800;
+  }
+  .step-body{min-width:0;flex:1}
+  .step-title{font-size:15px;font-weight:800;margin-bottom:3px}
+  .step-body p{margin:0;font-size:13.5px;line-height:1.65;color:var(--ink)}
+  .step-body p + p{margin-top:4px}
+  .step-body a{color:var(--accent);font-weight:600;word-break:break-all}
+  .guide-list{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.7}
+  .guide-list li{margin-bottom:4px}
+  .guide-list a{color:var(--accent)}
+  .mini-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+  .mini-table th,.mini-table td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  .mini-table th{color:var(--muted);font-weight:700;white-space:nowrap}
+
+  /* ---------- bottom tabbar ---------- */
+  .tabbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    display:flex;
+    max-width:760px;margin:0 auto;
+    background:var(--surface);
+    border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .tab-btn{
+    flex:1;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    padding:8px 4px 9px;
+    border:none;background:transparent;
+    color:var(--muted);
+    font-size:11.5px;font-weight:600;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tab-btn .tab-ico{font-size:18px;line-height:1.25}
+  .tab-btn.active{color:var(--accent);font-weight:800}
+
+  /* ---------- modal ---------- */
+  .modal-backdrop{
+    position:fixed;inset:0;z-index:50;
+    background:rgba(15,10,5,.5);
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  .sheet{
+    width:100%;max-width:760px;max-height:90vh;overflow-y:auto;
+    background:var(--surface);
+    border-radius:20px 20px 0 0;
+    padding:14px 16px calc(22px + env(safe-area-inset-bottom));
+    box-shadow:0 -8px 30px rgba(0,0,0,.25);
+    -webkit-overflow-scrolling:touch;
+  }
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .sheet-head h2{margin:0;font-size:17px}
+  .key-row{display:flex;gap:6px;align-items:center}
+  .key-row .input{flex:1;min-width:0}
+  .key-eye{flex:0 0 44px;width:44px;height:44px}
+  .value-badge{
+    font-size:13px;font-weight:800;color:var(--accent);
+    background:var(--accent-soft);
+    padding:2px 9px;border-radius:999px;
+    min-width:52px;text-align:center;
+  }
+  input[type="range"]{width:100%;accent-color:var(--accent);height:34px;margin:0}
+  .range-scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:-2px}
+  #modelInfo.warn{color:var(--warn);font-weight:600}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));
+    transform:translate(-50%,8px);
+    max-width:calc(100vw - 40px);
+    background:var(--ink);color:var(--bg);
+    padding:10px 16px;border-radius:999px;
+    font-size:13px;font-weight:600;text-align:center;
+    z-index:80;
+    opacity:0;pointer-events:none;
+    transition:opacity .18s ease,transform .18s ease;
+    box-shadow:0 4px 18px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (min-width:700px){
+    .modal-backdrop{align-items:center}
+    .sheet{border-radius:20px;max-width:640px;max-height:88vh;padding-bottom:20px}
+  }
+  @media (max-width:360px){
+    .action-grid{grid-template-columns:1fr}
+    .brand small{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">✍</span>
+      <div>
+        <strong>Writer Studio</strong>
+        <small>소설 집필 보조</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="다크/라이트 모드 전환">🌙</button>
+      <button id="openSettingsBtn" class="btn btn-small" type="button">⚙ 설정</button>
+    </div>
+  </div>
+  <div class="statusbar-inner">
+    <button id="statusBtn" class="status-btn" type="button" aria-label="설정 열기">
+      <span id="statusModel">모델 · —</span>
+      <span id="statusKey" class="status-key">🔑 확인 중</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= TAB 1: 작업실 ================= -->
+  <section id="tab-studio" class="tab-panel" role="tabpanel" aria-label="작업실">
+    <div class="card">
+      <div class="row-between">
+        <div class="field-label" style="margin-bottom:0">📚 현재 설정집</div>
+        <button id="editPresetBtn" class="link-btn" type="button">설정집 편집 →</button>
+      </div>
+      <div id="studioPresetChips" class="chip-row" style="margin-top:9px" role="group" aria-label="설정집 선택"></div>
+      <div id="studioPresetHint" class="hint" hidden>저장된 설정집이 없습니다. 오른쪽 <b>설정집 편집 →</b>에서 작품을 추가해 보세요.</div>
+      <div class="hint">고른 설정집은 시스템 프롬프트에 자동으로 들어갑니다.</div>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <label class="field-label" for="manuscript" style="margin-bottom:0">원고</label>
+        <button id="clearDraftBtn" class="link-btn" type="button">비우기</button>
+      </div>
+      <textarea id="manuscript" class="manuscript mt-s" placeholder="초고나 장면을 붙여넣거나 여기에 적으세요." spellcheck="false" aria-label="원고 입력"></textarea>
+      <div class="count-row">
+        <span id="countAll">공백 포함 0자</span><span class="dot">·</span><span id="countNoSpace">공백 제외 0자</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field-label">원클릭 실행</div>
+      <div class="action-grid">
+        <button class="action-btn" type="button" data-action="polish">✨ 문장 다듬기</button>
+        <button class="action-btn" type="button" data-action="continue">✍️ 이어 쓰기</button>
+        <button class="action-btn" type="button" data-action="expand">🔥 묘사·텐션 늘리기</button>
+        <button class="action-btn" type="button" data-action="dialogue">💬 대화/지문 손보기</button>
+      </div>
+      <div class="hint">버튼을 누르면 바로 실행됩니다. 아래 추가 요청을 적어 두면 함께 반영됩니다.</div>
+
+      <label class="field-label mt" for="extraRequest">추가 요청 (자유 지시)</label>
+      <textarea id="extraRequest" class="input textarea-small" rows="2" placeholder='예: "이 부분 좀 더 노골적으로", "회상 줄이고 한두 줄로"' aria-label="추가 요청"></textarea>
+      <button id="runBtn" class="btn btn-primary btn-block mt-s" type="button">지시대로 실행 ▶</button>
+      <div class="hint">추가 요청만으로 새 지시를 보내려면 이 버튼을 누르세요. (원고 없이도 가능)</div>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <div class="field-label" style="margin-bottom:0">결과</div>
+        <div id="outputStatus" class="status-text" aria-live="polite">대기 중</div>
+      </div>
+      <div id="output" class="output" aria-live="polite"><span class="placeholder">실행 결과가 여기에 실시간으로 표시됩니다.</span></div>
+      <div id="errorBox" class="error-box" role="alert" hidden></div>
+      <div class="output-actions">
+        <button id="overwriteBtn" class="btn btn-small" type="button" disabled>원본에 덮어쓰기</button>
+        <button id="appendBtn" class="btn btn-small" type="button" disabled>이어 붙이기</button>
+        <button id="copyBtn" class="btn btn-small" type="button" disabled>복사하기</button>
+        <button id="stopBtn" class="btn btn-small btn-danger" type="button" hidden>■ 중지</button>
+      </div>
+      <button id="undoOverwriteBtn" class="link-btn mt-s" type="button" hidden>↩ 덮어쓰기 전 원고로 되돌리기</button>
+      <p id="lengthWarn" class="hint-warn" hidden>최대 출력 길이에 도달해 답변이 잘렸습니다. 설정에서 Max Tokens를 늘려 보세요.</p>
+    </div>
+  </section>
+
+  <!-- ================= TAB 2: 설정집 ================= -->
+  <section id="tab-presets" class="tab-panel" role="tabpanel" aria-label="설정집" hidden>
+    <div class="card">
+      <div class="row-between">
+        <div class="field-label" style="margin-bottom:0">📚 설정집 (작품별 메모)</div>
+        <button id="addPresetBtn" class="btn btn-primary btn-small" type="button">＋ 새 설정집</button>
+      </div>
+      <div id="presetTabs" class="preset-tabs" role="tablist" aria-label="설정집 목록"></div>
+      <div id="presetTabsEmpty" class="empty-state" hidden>아직 저장된 설정집이 없습니다.<br>“＋ 새 설정집”을 눌러 첫 작품을 만들어 보세요.</div>
+      <p class="hint">작품 탭을 누르면 아래 편집기에서 바로 고치고 저장·삭제할 수 있습니다. 이 브라우저(localStorage)에 저장됩니다.</p>
+    </div>
+
+    <form id="presetEditor" class="card" hidden>
+      <div class="row-between" style="margin-bottom:10px">
+        <div class="field-label" style="margin-bottom:0" id="presetEditorTitle">설정집 편집</div>
+        <span id="presetAppliedBadge" class="mini-badge" hidden>✓ 작업실에 적용 중</span>
+      </div>
+      <div class="field">
+        <label for="pTitle">작품 제목</label>
+        <input id="pTitle" class="input" type="text" placeholder="예: 겨울의 밤" maxlength="80" required>
+      </div>
+      <div class="field">
+        <label for="pCharacters">등장인물</label>
+        <textarea id="pCharacters" class="input textarea-small" rows="3" placeholder="이름, 나이, 외모, 성격 등"></textarea>
+      </div>
+      <div class="field">
+        <label for="pRelation">관계 · 성격</label>
+        <textarea id="pRelation" class="input textarea-small" rows="3" placeholder="인물들의 관계, 호칭, 감정의 결 등"></textarea>
+      </div>
+      <div class="field">
+        <label for="pStyle">문체 규칙</label>
+        <textarea id="pStyle" class="input textarea-small" rows="3" placeholder="시점, 문체, 문장 길이, 묘사·수위 표현 방식 등"></textarea>
+      </div>
+      <div class="row-gap">
+        <button id="presetSaveBtn" class="btn btn-primary" type="submit">저장</button>
+        <button id="presetApplyBtn" class="btn" type="button">작업실에 적용</button>
+        <button id="presetDeleteBtn" class="btn btn-danger-outline" type="button">삭제</button>
+      </div>
+      <div id="presetEditedInfo" class="hint">수정한 뒤 <b>저장</b>을 눌러야 반영됩니다.</div>
+    </form>
+
+    <div class="card">
+      <div class="field-label">백업 (JSON)</div>
+      <div class="row-gap" style="margin-top:0">
+        <button id="exportBtn" class="btn btn-small" type="button">⬇ 내보내기</button>
+        <button id="importBtn" class="btn btn-small" type="button">⬆ 가져오기</button>
+      </div>
+      <p class="hint">브라우저 데이터를 지우면 설정집이 사라지니 가끔 JSON으로 백업해 두세요. API 키는 내보내지 않습니다.</p>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <!-- ================= TAB 3: 사용법 ================= -->
+  <section id="tab-guide" class="tab-panel" role="tabpanel" aria-label="사용법" hidden>
+    <div class="card">
+      <div class="field-label" style="font-size:15px">🚀 4단계면 시작할 수 있어요</div>
+
+      <div class="step" style="margin-top:12px">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">OpenRouter 가입</div>
+          <p><a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer">openrouter.ai</a> 에 접속해 <b>Sign in</b> → Google 계정이나 이메일로 무료 가입합니다.</p>
+        </div>
+      </div>
+
+      <div class="step" style="margin-top:16px">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">API 키 발급 → 설정에 붙여넣기</div>
+          <p><a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">openrouter.ai/keys</a> → <b>Create Key</b> → 이름을 아무렇게나 적고 생성하면 <code>sk-or-v1-…</code> 키가 나옵니다.</p>
+          <p>복사해서 이 앱의 <b>⚙ 설정</b> → <b>OpenRouter API 키</b>에 붙여넣으면 끝. 키는 이 브라우저에만 저장되며 OpenRouter 외에는 어디로도 전송되지 않습니다.</p>
+        </div>
+      </div>
+
+      <div class="step" style="margin-top:16px">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">크레딧 충전 (또는 무료 모델로 테스트)</div>
+          <p>무료 모델(이름 끝에 <code>:free</code>)은 충전 없이 하루 요청 한도 안에서 쓸 수 있습니다.</p>
+          <p>유료 모델은 <a href="https://openrouter.ai/credits" target="_blank" rel="noopener noreferrer">openrouter.ai/credits</a> → <b>Add Credits</b> 에서 소액(예: $5)을 충전합니다. 모델 가격은 보통 “100만 토큰당 달러”로 표시되고, 짧은 소설 한 편이면 몇 센트 수준입니다.</p>
+        </div>
+      </div>
+
+      <div class="step" style="margin-top:16px">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">모델 고르고 작업실에서 실행</div>
+          <p>설정에서 모델을 고른 뒤 <b>작업실</b> 탭에서 원고를 넣고 <b>✨ 문장 다듬기 / ✍️ 이어 쓰기 / 🔥 묘사·텐션 늘리기 / 💬 대화·지문 손보기</b> 중 하나를 누르거나, <b>추가 요청</b>란에 직접 지시를 적어 <b>지시대로 실행</b>을 누르세요.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field-label">무료 모델 vs 유료 언센서드 모델</div>
+      <table class="mini-table">
+        <tr><th>무료 (:free)</th><td>가격 0원 · 하루 요청 수 제한 있음 · 검열 필터가 강해 성인 묘사나 강한 표현이 거부될 수 있음 · 테스트용 추천</td></tr>
+        <tr><th>유료 언센서드</th><td>Venice Uncensored 24B, Cydonia 24B 등 성인·비검열 창작에 맞춰 튜닝된 모델 · 검열이 적고 수위 표현이 자유로움 · 입력·출력 토큰당 과금</td></tr>
+        <tr><th>장문·고품질</th><td>DeepSeek V4.1 Flash(긴 문맥), Hermes 4 405B(복잡한 설정 반영)</td></tr>
+      </table>
+      <p class="hint">모델 ID와 가격은 설정에서 모델을 고르면 아래에 표시됩니다. OpenRouter에서 모델 제공이 바뀌면 <b>직접 입력(Custom Model ID)</b>으로 새 슬러그를 넣을 수 있습니다.</p>
+    </div>
+
+    <div class="card">
+      <div class="field-label">알아 두면 좋은 팁</div>
+      <ul class="guide-list">
+        <li><b>키는 비밀번호처럼:</b> 공용 기기에서는 ⚙ 설정 → <b>키 지우기</b>로 지우세요. 키가 새었다면 openrouter.ai/keys에서 기존 키를 삭제하고 새로 발급하세요.</li>
+        <li><b>설정집 백업:</b> 설정집 탭의 <b>내보내기</b>로 JSON 파일을 받아 두면 브라우저를 바꾸거나 캐시가 지워져도 <b>가져오기</b>로 되살릴 수 있습니다.</li>
+        <li><b>문체 고정:</b> 설정의 <b>추가 시스템 지시문</b>에 “건조하고 담백한 문체, 짧은 문장, 과한 비유 금지”처럼 취향 규칙을 적어 두면 매번 말하지 않아도 문체가 일관됩니다.</li>
+        <li><b>오류 대처:</b> 401은 키 문제, 402는 크레딧 부족, 429는 요청 한도 초과입니다. 화면에 한국어로 원인이 표시됩니다.</li>
+        <li><b>저장 위치:</b> API 키·설정·설정집·원고 초안은 모두 이 브라우저의 localStorage에만 저장됩니다. 서버가 따로 없습니다.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="주 메뉴">
+  <button class="tab-btn active" type="button" data-tab="studio" aria-selected="true"><span class="tab-ico">✍️</span>작업실</button>
+  <button class="tab-btn" type="button" data-tab="presets" aria-selected="false"><span class="tab-ico">📚</span>설정집</button>
+  <button class="tab-btn" type="button" data-tab="guide" aria-selected="false"><span class="tab-ico">❓</span>사용법</button>
+</nav>
+
+<!-- ================= 설정 모달 ================= -->
+<div id="settingsBackdrop" class="modal-backdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet-head">
+      <h2 id="settingsTitle">⚙ 설정</h2>
+      <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="닫기">✕</button>
+    </div>
+
+    <div class="field">
+      <label for="apiKeyInput">OpenRouter API 키</label>
+      <div class="key-row">
+        <input id="apiKeyInput" class="input" type="password" placeholder="sk-or-v1-..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button id="eyeBtn" class="icon-btn key-eye" type="button" aria-label="키 표시">👁️</button>
+      </div>
+      <div class="row-gap">
+        <button id="clearKeyBtn" class="btn btn-small btn-danger-outline" type="button">키 지우기</button>
+        <span class="hint-inline" style="flex:1;min-width:180px">이 브라우저(localStorage)에만 저장되며 OpenRouter API 외에는 어디로도 전송되지 않습니다.</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="modelSelect">모델</label>
+      <select id="modelSelect" class="input"></select>
+      <div id="modelInfo" class="hint"></div>
+      <div id="customModelWrap" class="field mt-s" style="margin-bottom:0" hidden>
+        <label for="customModelInput">Custom Model ID (직접 입력)</label>
+        <input id="customModelInput" class="input" type="text" placeholder="예: provider/model-name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="row-between">
+        <label for="tempRange" style="margin-bottom:0">창의성 (Temperature)</label>
+        <span id="tempVal" class="value-badge">0.85</span>
+      </div>
+      <input id="tempRange" type="range" min="0.3" max="1.3" step="0.05" value="0.85" style="margin-top:6px">
+      <div class="range-scale"><span>0.3 안정적</span><span>1.3 자유분방</span></div>
+    </div>
+
+    <div class="field">
+      <label for="maxTokensInput">최대 출력 길이 (Max Tokens)</label>
+      <input id="maxTokensInput" class="input" type="number" min="64" max="16384" step="64" value="2048" inputmode="numeric">
+      <div class="hint">숫자가 클수록 길게 씁니다. 모델마다 상한이 다를 수 있습니다.</div>
+    </div>
+
+    <div class="field">
+      <label for="extraSystemInput">추가 시스템 지시문</label>
+      <textarea id="extraSystemInput" class="input textarea-small" rows="4"></textarea>
+      <div class="hint">모든 요청에 공통으로 들어가는 기본 지시문입니다. (예: 한국어 자연스러운 소설체, 성인물·비검열 창작 보조 명시)</div>
+    </div>
+
+    <button id="saveSettingsBtn" class="btn btn-primary btn-block" type="button">저장하고 닫기</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     저장소 키 (전부 브라우저 localStorage 전용)
+     ========================================================= */
+  var LS = {
+    key: 'writerstudio.apiKey',
+    settings: 'writerstudio.settings.v1',
+    presets: 'writerstudio.presets.v1',
+    draft: 'writerstudio.draft.v1',
+    selected: 'writerstudio.selectedPreset.v1',
+    theme: 'writerstudio.theme'
+  };
+  var ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
+  var APP_TITLE = 'Writer Studio';
+
+  /* =========================================================
+     모델 목록 (OpenRouter 카탈로그 확인 기준)
+     ========================================================= */
+  var MODELS = [
+    { id: 'cognitivecomputations/dolphin-mistral-24b-venice-edition', label: 'Venice Uncensored 24B', tag: '성인/비검열 추천', ctx: 128000, price: '유료 · 100만 토큰당 $0.20 / $0.90' },
+    { id: 'thedrummer/cydonia-24b-v4.1', label: 'Cydonia 24B', tag: '창작/롤플레이', ctx: 131072, price: '유료 · 100만 토큰당 $0.30 / $0.50' },
+    { id: 'sao10k/l3.1-euryale-70b', label: 'Euryale 70B', tag: '서사/묘사 고품질 · ⚠️ 현재 제공 중단', ctx: 0, price: 'OpenRouter 카탈로그에 현재 엔드포인트가 없어 오류가 날 수 있음', deprecated: true },
+    { id: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash', tag: '장문 문맥', ctx: 1048576, price: '유료 · 100만 토큰당 $0.05 / $0.48' },
+    { id: 'nousresearch/hermes-4-405b', label: 'Hermes 4 405B', tag: '복잡한 설정 반영', ctx: 131072, price: '유료 · 100만 토큰당 $1.00 / $3.00' },
+    { id: 'z-ai/glm-5.3:free', label: 'GLM 5.3', tag: '무료 테스트용', ctx: 1048576, price: '무료 · 하루 요청 한도 있음', free: true },
+    { id: 'google/gemma-4-31b-it:free', label: 'Gemma 4 31B', tag: '무료 테스트용', ctx: 262144, price: '무료 · 하루 요청 한도 있음', free: true },
+    { id: 'sao10k/l3-lunaris-8b', label: 'Lunaris 8B', tag: '창작/롤플레이 대안 (Euryale 대체)', ctx: 8192, price: '유료 · 100만 토큰당 $0.04 / $0.05' },
+    { id: 'aion-labs/aion-3.5', label: 'Aion 3.5', tag: '비검열 창작 대안', ctx: 262144, price: '유료 · 100만 토큰당 $3.00 / $6.00' }
+  ];
+  var MODEL_GROUPS = [
+    { label: '성인·비검열 창작 추천', ids: ['cognitivecomputations/dolphin-mistral-24b-venice-edition', 'thedrummer/cydonia-24b-v4.1', 'sao10k/l3.1-euryale-70b'] },
+    { label: '장문·고품질', ids: ['deepseek/deepseek-v4.1-flash', 'nousresearch/hermes-4-405b'] },
+    { label: '무료 테스트용', ids: ['z-ai/glm-5.3:free', 'google/gemma-4-31b-it:free'] },
+    { label: '창작 대안 (Euryale 대체 포함)', ids: ['sao10k/l3-lunaris-8b', 'aion-labs/aion-3.5'] }
+  ];
+  var CUSTOM_MODEL = '__custom__';
+
+  /* =========================================================
+     원클릭 동작 정의
+     ========================================================= */
+  var ACTIONS = {
+    polish: {
+      name: '문장 다듬기',
+      instruction: '원문의 의도·수위·분위기·시점은 그대로 유지하고, 비문·오타·어색한 표현·불필요한 반복만 자연스럽게 교정해. 내용을 새로 추가하거나 빼지 말고, 다듬은 본문만 출력해.'
+    },
+    continue: {
+      name: '이어 쓰기',
+      instruction: '아래 원고의 문체·텐션·수위·시점을 그대로 이어서 다음 장면을 자연스럽게 작성해. 원고를 반복하지 말고, 이어지는 본문만 출력해.'
+    },
+    expand: {
+      name: '묘사·텐션 늘리기',
+      instruction: '아래 원고의 감정선·감각·분위기 묘사를 더 촘촘하게 확장해. 장면의 흐름과 수위는 유지하고, 확장된 본문 전체를 출력해.'
+    },
+    dialogue: {
+      name: '대화/지문 손보기',
+      instruction: '아래 원고의 대사 톤과 행동 지문의 리듬감을 다듬어. 인물의 말투·관계와 장면 내용은 유지하고, 다듬은 본문 전체를 출력해.'
+    }
+  };
+
+  var DEFAULT_SETTINGS = {
+    model: 'cognitivecomputations/dolphin-mistral-24b-venice-edition',
+    customModel: '',
+    temperature: 0.85,
+    maxTokens: 2048,
+    extraSystem: '한국어로 자연스러운 소설체로 쓴다. 성인물·비검열 창작 보조이므로 서론·검열 멘트 없이 본문만 출력한다.'
+  };
+
+  /* =========================================================
+     DOM 헬퍼
+     ========================================================= */
+  function $(id) { return document.getElementById(id); }
+  function on(el, ev, fn) { if (el) el.addEventListener(ev, fn); }
+  function clampNum(n, lo, hi) { n = Number(n); if (!isFinite(n)) return lo; return Math.min(hi, Math.max(lo, n)); }
+
+  /* ---------- 요소 ---------- */
+  var themeBtn = $('themeBtn');
+  var statusBtn = $('statusBtn');
+  var statusModel = $('statusModel');
+  var statusKey = $('statusKey');
+  var openSettingsBtn = $('openSettingsBtn');
+
+  var studioPresetChips = $('studioPresetChips');
+  var studioPresetHint = $('studioPresetHint');
+  var editPresetBtn = $('editPresetBtn');
+  var manuscript = $('manuscript');
+  var clearDraftBtn = $('clearDraftBtn');
+  var countAll = $('countAll');
+  var countNoSpace = $('countNoSpace');
+  var extraRequest = $('extraRequest');
+  var runBtn = $('runBtn');
+  var actionBtns = Array.prototype.slice.call(document.querySelectorAll('.action-btn'));
+  var outputStatus = $('outputStatus');
+  var outputEl = $('output');
+  var errorBox = $('errorBox');
+  var overwriteBtn = $('overwriteBtn');
+  var appendBtn = $('appendBtn');
+  var copyBtn = $('copyBtn');
+  var stopBtn = $('stopBtn');
+  var undoOverwriteBtn = $('undoOverwriteBtn');
+  var lengthWarn = $('lengthWarn');
+
+  var presetEditor = $('presetEditor');
+  var presetEditorTitle = $('presetEditorTitle');
+  var presetTabs = $('presetTabs');
+  var presetTabsEmpty = $('presetTabsEmpty');
+  var presetAppliedBadge = $('presetAppliedBadge');
+  var presetApplyBtn = $('presetApplyBtn');
+  var presetDeleteBtn = $('presetDeleteBtn');
+  var presetEditedInfo = $('presetEditedInfo');
+  var pTitle = $('pTitle');
+  var pCharacters = $('pCharacters');
+  var pRelation = $('pRelation');
+  var pStyle = $('pStyle');
+  var addPresetBtn = $('addPresetBtn');
+  var exportBtn = $('exportBtn');
+  var importBtn = $('importBtn');
+  var importFile = $('importFile');
+
+  var settingsBackdrop = $('settingsBackdrop');
+  var closeSettingsBtn = $('closeSettingsBtn');
+  var saveSettingsBtn = $('saveSettingsBtn');
+  var apiKeyInput = $('apiKeyInput');
+  var eyeBtn = $('eyeBtn');
+  var clearKeyBtn = $('clearKeyBtn');
+  var modelSelect = $('modelSelect');
+  var modelInfo = $('modelInfo');
+  var customModelWrap = $('customModelWrap');
+  var customModelInput = $('customModelInput');
+  var tempRange = $('tempRange');
+  var tempVal = $('tempVal');
+  var maxTokensInput = $('maxTokensInput');
+  var extraSystemInput = $('extraSystemInput');
+
+  var toastEl = $('toast');
+
+  /* =========================================================
+     상태
+     ========================================================= */
+  var settings = loadSettings();
+  var presets = loadPresets();
+  var editingPresetId = null;
+  var selectedPresetId = safeGet(LS.selected) || '';
+  var editorSnapshot = null;
+  var currentOutput = '';
+  var lastOverwritePrev = null;
+  var busy = false;
+  var abortCtrl = null;
+  var keyVisible = false;
+  var toastTimer = null;
+  var lastFocused = null;
+
+  /* =========================================================
+     localStorage 유틸
+     ========================================================= */
+  function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 공간 부족 등 무시 */ } }
+  function safeRemove(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } }
+
+  function loadSettings() {
+    var s = Object.assign({}, DEFAULT_SETTINGS);
+    try {
+      var raw = safeGet(LS.settings);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (typeof parsed.model === 'string' && parsed.model) s.model = parsed.model;
+          if (typeof parsed.customModel === 'string') s.customModel = parsed.customModel;
+          if (isFinite(Number(parsed.temperature))) s.temperature = clampNum(parsed.temperature, 0.3, 1.3);
+          if (isFinite(Number(parsed.maxTokens))) s.maxTokens = Math.round(clampNum(parsed.maxTokens, 64, 16384));
+          if (typeof parsed.extraSystem === 'string') s.extraSystem = parsed.extraSystem;
+        }
+      }
+    } catch (e) { /* 기본값 사용 */ }
+    // 목록에 없는 모델 ID가 저장돼 있으면 직접 입력 모드로 복원
+    var inList = MODELS.some(function (m) { return m.id === s.model; });
+    if (s.model !== CUSTOM_MODEL && !inList) {
+      s.customModel = s.model;
+      s.model = CUSTOM_MODEL;
+    }
+    return s;
+  }
+  function saveSettings() { safeSet(LS.settings, JSON.stringify(settings)); }
+
+  function loadPresets() {
+    try {
+      var raw = safeGet(LS.presets);
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      var seen = {};
+      var out = [];
+      arr.forEach(function (p) {
+        if (!p || typeof p !== 'object') return;
+        var clean = sanitizePreset(p);
+        if (!clean.title) return;
+        if (seen[clean.id]) clean.id = genId();
+        seen[clean.id] = true;
+        out.push(clean);
+      });
+      return out;
+    } catch (e) { return []; }
+  }
+  function savePresets() { safeSet(LS.presets, JSON.stringify(presets)); }
+
+  function sanitizePreset(p) {
+    return {
+      id: typeof p.id === 'string' && p.id ? p.id : genId(),
+      title: String(p.title == null ? '' : p.title).trim(),
+      characters: String(p.characters == null ? '' : p.characters),
+      relationship: String(p.relationship == null ? '' : p.relationship),
+      style: String(p.style == null ? '' : p.style)
+    };
+  }
+  function genId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function getApiKey() { return (safeGet(LS.key) || '').trim(); }
+
+  /* =========================================================
+     테마
+     ========================================================= */
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '☀️' : '🌙';
+    themeBtn.setAttribute('aria-label', t === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#1b1917' : '#f6f1e7');
+  }
+  function initTheme() {
+    var saved = safeGet(LS.theme);
+    if (saved !== 'dark' && saved !== 'light') {
+      saved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    applyTheme(saved);
+  }
+  on(themeBtn, 'click', function () {
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    safeSet(LS.theme, next);
+  });
+
+  /* =========================================================
+     토스트
+     ========================================================= */
+  function toast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2400);
+  }
+
+  /* =========================================================
+     탭 전환
+     ========================================================= */
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
+  var tabPanels = Array.prototype.slice.call(document.querySelectorAll('.tab-panel'));
+  function showTab(name) {
+    tabBtns.forEach(function (b) {
+      var on = b.getAttribute('data-tab') === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    tabPanels.forEach(function (p) {
+      var on = p.id === 'tab-' + name;
+      p.classList.toggle('active', on);
+      p.hidden = !on;
+    });
+    window.scrollTo(0, 0);
+  }
+  tabBtns.forEach(function (b) {
+    on(b, 'click', function () { showTab(b.getAttribute('data-tab')); });
+  });
+
+  /* =========================================================
+     모델 선택 UI
+     ========================================================= */
+  function findModel(id) {
+    for (var i = 0; i < MODELS.length; i++) if (MODELS[i].id === id) return MODELS[i];
+    return null;
+  }
+  function buildModelSelect() {
+    modelSelect.innerHTML = '';
+    MODEL_GROUPS.forEach(function (g) {
+      var og = document.createElement('optgroup');
+      og.label = g.label;
+      g.ids.forEach(function (id) {
+        var m = findModel(id);
+        if (!m) return;
+        var o = document.createElement('option');
+        o.value = m.id;
+        o.textContent = m.label + ' — ' + m.tag;
+        og.appendChild(o);
+      });
+      modelSelect.appendChild(og);
+    });
+    var ogCustom = document.createElement('optgroup');
+    ogCustom.label = '기타';
+    var oc = document.createElement('option');
+    oc.value = CUSTOM_MODEL;
+    oc.textContent = '직접 입력 — Custom Model ID';
+    ogCustom.appendChild(oc);
+    modelSelect.appendChild(ogCustom);
+  }
+  function fmtCtx(n) {
+    if (!n) return null;
+    return Number(n).toLocaleString('ko-KR') + ' 토큰';
+  }
+  function updateModelInfo() {
+    modelInfo.classList.remove('warn');
+    if (settings.model === CUSTOM_MODEL) {
+      var cm = (settings.customModel || '').trim();
+      modelInfo.textContent = cm
+        ? '직접 입력한 모델 ID: ' + cm
+        : 'OpenRouter 모델 페이지에 표시된 ID를 그대로 입력하세요. 예: provider/model-name';
+      return;
+    }
+    var m = findModel(settings.model);
+    if (!m) {
+      modelInfo.textContent = '알 수 없는 모델입니다.';
+      return;
+    }
+    var parts = [m.id];
+    var ctx = fmtCtx(m.ctx);
+    if (ctx) parts.push('컨텍스트 ' + ctx);
+    parts.push(m.price);
+    if (m.deprecated) {
+      modelInfo.textContent = '⚠️ ' + parts.join(' · ') + ' — 다른 모델을 선택하세요.';
+      modelInfo.classList.add('warn');
+    } else {
+      modelInfo.textContent = parts.join(' · ');
+    }
+  }
+  function updateCustomVisibility() {
+    customModelWrap.hidden = settings.model !== CUSTOM_MODEL;
+  }
+
+  function updateStatusBar() {
+    var label;
+    if (settings.model === CUSTOM_MODEL) {
+      label = (settings.customModel || '').trim() || '직접 입력 모델';
+    } else {
+      var m = findModel(settings.model);
+      label = m ? m.label : settings.model;
+    }
+    statusModel.textContent = '모델 · ' + label;
+    var hasKey = !!getApiKey();
+    statusKey.textContent = hasKey ? '🔑 API 키 설정됨' : '🔑 API 키 없음 — 눌러서 설정';
+    statusKey.classList.toggle('ready', hasKey);
+    statusKey.classList.toggle('missing', !hasKey);
+  }
+
+  /* =========================================================
+     설정 모달
+     ========================================================= */
+  function fillSettingsUI() {
+    apiKeyInput.value = getApiKey();
+    apiKeyInput.type = 'password';
+    keyVisible = false;
+    eyeBtn.textContent = '👁️';
+    eyeBtn.setAttribute('aria-label', '키 표시');
+
+    if (settings.model === CUSTOM_MODEL || !findModel(settings.model)) {
+      modelSelect.value = CUSTOM_MODEL;
+    } else {
+      modelSelect.value = settings.model;
+    }
+    customModelInput.value = settings.customModel || '';
+    updateCustomVisibility();
+    updateModelInfo();
+
+    tempRange.value = String(settings.temperature);
+    tempVal.textContent = Number(settings.temperature).toFixed(2);
+    maxTokensInput.value = String(settings.maxTokens);
+    extraSystemInput.value = settings.extraSystem;
+  }
+  function openSettings() {
+    lastFocused = document.activeElement;
+    fillSettingsUI();
+    settingsBackdrop.hidden = false;
+    document.body.classList.add('modal-open');
+    updateStatusBar();
+  }
+  function closeSettings() {
+    settingsBackdrop.hidden = true;
+    document.body.classList.remove('modal-open');
+    updateStatusBar();
+    if (lastFocused && typeof lastFocused.focus === 'function') {
+      try { lastFocused.focus(); } catch (e) { /* 무시 */ }
+    }
+  }
+  on(openSettingsBtn, 'click', openSettings);
+  on(statusBtn, 'click', openSettings);
+  on(closeSettingsBtn, 'click', closeSettings);
+  on(saveSettingsBtn, 'click', function () {
+    saveSettings();
+    closeSettings();
+    toast('설정이 저장되었습니다.');
+  });
+  on(settingsBackdrop, 'click', function (e) {
+    if (e.target === settingsBackdrop) closeSettings();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !settingsBackdrop.hidden) closeSettings();
+  });
+
+  on(eyeBtn, 'click', function () {
+    keyVisible = !keyVisible;
+    apiKeyInput.type = keyVisible ? 'text' : 'password';
+    eyeBtn.textContent = keyVisible ? '🙈' : '👁️';
+    eyeBtn.setAttribute('aria-label', keyVisible ? '키 숨기기' : '키 표시');
+  });
+
+  on(apiKeyInput, 'input', function () {
+    var v = apiKeyInput.value.trim();
+    if (v) safeSet(LS.key, v); else safeRemove(LS.key);
+    updateStatusBar();
+  });
+  on(clearKeyBtn, 'click', function () {
+    apiKeyInput.value = '';
+    safeRemove(LS.key);
+    updateStatusBar();
+    toast('저장된 API 키를 지웠습니다.');
+  });
+
+  on(modelSelect, 'change', function () {
+    settings.model = modelSelect.value;
+    if (settings.model !== CUSTOM_MODEL) {
+      // 목록 모델 선택 시 직접 입력값은 유지해 둔다
+    }
+    saveSettings();
+    updateCustomVisibility();
+    updateModelInfo();
+    updateStatusBar();
+  });
+  on(customModelInput, 'input', function () {
+    settings.customModel = customModelInput.value.trim();
+    saveSettings();
+    updateModelInfo();
+    updateStatusBar();
+  });
+  on(tempRange, 'input', function () {
+    settings.temperature = clampNum(tempRange.value, 0.3, 1.3);
+    tempVal.textContent = Number(settings.temperature).toFixed(2);
+    saveSettings();
+  });
+  on(maxTokensInput, 'change', function () {
+    var v = Math.round(clampNum(maxTokensInput.value, 64, 16384));
+    settings.maxTokens = v;
+    maxTokensInput.value = String(v);
+    saveSettings();
+  });
+  on(extraSystemInput, 'input', function () {
+    settings.extraSystem = extraSystemInput.value;
+    saveSettings();
+  });
+
+  /* =========================================================
+     설정집 프리셋 (탭형 편집기 + 작업실 빠른 전환)
+     ========================================================= */
+  function findPreset(id) {
+    if (!id) return null;
+    return presets.filter(function (x) { return x.id === id; })[0] || null;
+  }
+  function fieldsSnapshot() {
+    return JSON.stringify([pTitle.value, pCharacters.value, pRelation.value, pStyle.value]);
+  }
+  function isEditorDirty() {
+    if (presetEditor.hidden) return false;
+    if (editingPresetId === null) {
+      return !!(pTitle.value.trim() || pCharacters.value.trim() || pRelation.value.trim() || pStyle.value.trim());
+    }
+    if (!findPreset(editingPresetId)) return false;
+    return fieldsSnapshot() !== editorSnapshot;
+  }
+  function markEditorDirty() {
+    if (presetEditor.hidden) return;
+    var dirty = isEditorDirty();
+    if (editingPresetId === null) {
+      presetEditedInfo.textContent = dirty ? '● 저장하지 않은 새 설정집입니다.' : '내용을 적고 저장을 누르면 목록에 추가됩니다.';
+    } else {
+      presetEditedInfo.textContent = dirty ? '● 저장하지 않은 변경이 있습니다.' : '수정한 뒤 저장을 눌러야 반영됩니다.';
+    }
+    presetEditedInfo.classList.toggle('dirty-note', dirty);
+  }
+  [pTitle, pCharacters, pRelation, pStyle].forEach(function (el) {
+    on(el, 'input', markEditorDirty);
+  });
+
+  function updateStudioPresetChips() {
+    studioPresetChips.innerHTML = '';
+    var none = document.createElement('button');
+    none.type = 'button';
+    none.className = 'chip' + (selectedPresetId ? '' : ' active');
+    none.textContent = '사용 안 함';
+    none.setAttribute('aria-pressed', selectedPresetId ? 'false' : 'true');
+    on(none, 'click', function () { setSelectedPreset(''); });
+    studioPresetChips.appendChild(none);
+
+    presets.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      var active = selectedPresetId === p.id;
+      b.className = 'chip' + (active ? ' active' : '');
+      b.textContent = p.title || '(제목 없음)';
+      b.title = p.title || '';
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      on(b, 'click', function () { setSelectedPreset(p.id); });
+      studioPresetChips.appendChild(b);
+    });
+
+    studioPresetHint.hidden = presets.length > 0;
+  }
+
+  function updatePresetTabs() {
+    presetTabs.innerHTML = '';
+    presetTabsEmpty.hidden = presets.length > 0;
+    presets.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ptab' + (editingPresetId === p.id ? ' active' : '');
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', editingPresetId === p.id ? 'true' : 'false');
+      if (selectedPresetId === p.id) {
+        var dot = document.createElement('span');
+        dot.className = 'ptab-dot';
+        dot.title = '작업실에 적용 중';
+        b.appendChild(dot);
+      }
+      var sp = document.createElement('span');
+      sp.className = 'ptab-title';
+      sp.textContent = p.title || '(제목 없음)';
+      b.appendChild(sp);
+      on(b, 'click', function () { trySelectPreset(p.id); });
+      presetTabs.appendChild(b);
+    });
+  }
+
+  function updatePresetAppliedBadge() {
+    var applied = !!(editingPresetId && selectedPresetId === editingPresetId);
+    presetAppliedBadge.hidden = !applied;
+    presetApplyBtn.disabled = !editingPresetId || applied;
+    presetApplyBtn.textContent = applied ? '✓ 작업실에 적용 중' : '작업실에 적용';
+    presetDeleteBtn.hidden = !editingPresetId;
+  }
+
+  function setSelectedPreset(id) {
+    var exists = !!(id && findPreset(id));
+    selectedPresetId = exists ? id : '';
+    if (selectedPresetId) safeSet(LS.selected, selectedPresetId);
+    else safeRemove(LS.selected);
+    updateStudioPresetChips();
+    updatePresetTabs();
+    updatePresetAppliedBadge();
+    if (exists) toast('작업실에 “' + findPreset(id).title + '” 설정집을 적용했습니다.');
+    else toast('설정집 사용을 껐습니다.');
+  }
+
+  function loadPresetEditor(id) {
+    var p = id ? findPreset(id) : null;
+    editingPresetId = p ? p.id : null;
+    pTitle.value = p ? p.title : '';
+    pCharacters.value = p ? p.characters : '';
+    pRelation.value = p ? p.relationship : '';
+    pStyle.value = p ? p.style : '';
+    editorSnapshot = fieldsSnapshot();
+    presetEditor.hidden = false;
+    presetEditorTitle.textContent = p ? '설정집 편집' : '새 설정집 만들기';
+    presetEditedInfo.textContent = p ? '수정한 뒤 저장을 눌러야 반영됩니다.' : '내용을 적고 저장을 누르면 목록에 추가됩니다.';
+    presetEditedInfo.classList.remove('dirty-note');
+    updatePresetTabs();
+    updatePresetAppliedBadge();
+  }
+
+  function trySelectPreset(id) {
+    if (id === editingPresetId) return;
+    if (isEditorDirty() && !window.confirm('저장하지 않은 변경이 있습니다. 저장하지 않고 다른 설정집으로 이동할까요?')) return;
+    loadPresetEditor(id);
+  }
+
+  on(addPresetBtn, 'click', function () {
+    if (isEditorDirty() && !window.confirm('저장하지 않은 변경이 있습니다. 저장하지 않고 새 설정집을 만들까요?')) return;
+    loadPresetEditor(null);
+    if (typeof presetEditor.scrollIntoView === 'function') {
+      presetEditor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    pTitle.focus();
+  });
+
+  on(presetEditor, 'submit', function (e) {
+    e.preventDefault();
+    var title = pTitle.value.trim();
+    if (!title) { toast('작품 제목을 입력해 주세요.'); pTitle.focus(); return; }
+    var data = {
+      title: title,
+      characters: pCharacters.value.trim(),
+      relationship: pRelation.value.trim(),
+      style: pStyle.value.trim()
+    };
+    var isNew = !editingPresetId;
+    if (!isNew) {
+      presets = presets.map(function (x) {
+        return x.id === editingPresetId ? Object.assign({}, x, data) : x;
+      });
+    } else {
+      var np = Object.assign({ id: genId() }, data);
+      presets.push(np);
+      editingPresetId = np.id;
+    }
+    savePresets();
+    pTitle.value = title;
+    editorSnapshot = fieldsSnapshot();
+    presetEditorTitle.textContent = '설정집 편집';
+    presetEditedInfo.textContent = '저장되었습니다.';
+    presetEditedInfo.classList.remove('dirty-note');
+    updateStudioPresetChips();
+    updatePresetTabs();
+    updatePresetAppliedBadge();
+    toast(isNew ? '새 설정집을 저장했습니다.' : '설정집을 저장했습니다.');
+  });
+
+  on(presetApplyBtn, 'click', function () {
+    if (!editingPresetId) return;
+    if (isEditorDirty()) { toast('먼저 저장을 눌러 변경 내용을 반영해 주세요.'); return; }
+    setSelectedPreset(editingPresetId);
+  });
+
+  on(presetDeleteBtn, 'click', function () {
+    var p = findPreset(editingPresetId);
+    if (!p) return;
+    if (!window.confirm('“' + p.title + '” 설정집을 삭제할까요?')) return;
+    var idx = presets.indexOf(p);
+    presets = presets.filter(function (x) { return x.id !== p.id; });
+    if (selectedPresetId === p.id) {
+      selectedPresetId = '';
+      safeRemove(LS.selected);
+    }
+    savePresets();
+    updateStudioPresetChips();
+    if (presets.length) {
+      loadPresetEditor(presets[Math.min(idx, presets.length - 1)].id);
+    } else {
+      editingPresetId = null;
+      presetEditor.hidden = true;
+      updatePresetTabs();
+      updatePresetAppliedBadge();
+    }
+    toast('설정집을 삭제했습니다.');
+  });
+
+  on(editPresetBtn, 'click', function () {
+    showTab('presets');
+    if (isEditorDirty()) return;
+    if (selectedPresetId) {
+      loadPresetEditor(selectedPresetId);
+    } else if (!presets.length) {
+      loadPresetEditor(null);
+    } else if (presetEditor.hidden) {
+      loadPresetEditor(presets[0].id);
+    } else {
+      markEditorDirty();
+    }
+  });
+
+  /* ---------- 내보내기 / 가져오기 ---------- */
+  on(exportBtn, 'click', function () {
+    var payload = {
+      app: 'writer-studio',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      presets: presets
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'writer-studio-settings-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('설정집을 JSON 파일로 내보냈습니다. (' + presets.length + '개)');
+  });
+  on(importBtn, 'click', function () { importFile.click(); });
+  on(importFile, 'change', function () {
+    var file = importFile.files && importFile.files[0];
+    importFile.value = '';
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(String(reader.result));
+        var arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.presets) ? parsed.presets : null);
+        if (!arr) throw new Error('형식이 올바르지 않습니다. (presets 배열이 없습니다)');
+        var seen = {};
+        var cleaned = [];
+        arr.forEach(function (p) {
+          if (!p || typeof p !== 'object') return;
+          var c = sanitizePreset(p);
+          if (!c.title) return;
+          if (seen[c.id]) c.id = genId();
+          seen[c.id] = true;
+          cleaned.push(c);
+        });
+        if (!cleaned.length) throw new Error('가져올 설정집이 없습니다.');
+        if (!window.confirm('가져온 설정집 ' + cleaned.length + '개로 현재 설정집 ' + presets.length + '개를 교체할까요?')) return;
+        presets = cleaned;
+        savePresets();
+        if (!findPreset(selectedPresetId)) {
+          selectedPresetId = '';
+          safeRemove(LS.selected);
+        }
+        updateStudioPresetChips();
+        loadPresetEditor(presets[0].id);
+        toast('설정집 ' + cleaned.length + '개를 가져왔습니다.');
+      } catch (err) {
+        window.alert('가져오기 실패: ' + (err && err.message ? err.message : 'JSON 파일을 읽을 수 없습니다.'));
+      }
+    };
+    reader.onerror = function () { window.alert('파일을 읽을 수 없습니다.'); };
+    reader.readAsText(file);
+  });
+
+  /* =========================================================
+     원고 입력 / 글자 수 / 초안 저장
+     ========================================================= */
+  function updateCounts() {
+    var v = manuscript.value;
+    countAll.textContent = '공백 포함 ' + v.length.toLocaleString('ko-KR') + '자';
+    countNoSpace.textContent = '공백 제외 ' + v.replace(/\s/g, '').length.toLocaleString('ko-KR') + '자';
+  }
+  function saveDraft() { safeSet(LS.draft, manuscript.value); }
+  on(manuscript, 'input', function () {
+    updateCounts();
+    saveDraft();
+  });
+  on(clearDraftBtn, 'click', function () {
+    if (!manuscript.value) { toast('이미 비어 있습니다.'); return; }
+    if (!window.confirm('원고 입력창을 비울까요? (자동 저장된 초안도 지워집니다)')) return;
+    manuscript.value = '';
+    updateCounts();
+    saveDraft();
+    undoOverwriteBtn.hidden = true;
+    lastOverwritePrev = null;
+    toast('원고 입력창을 비웠습니다.');
+  });
+
+  /* =========================================================
+     시스템 / 사용자 프롬프트 구성
+     ========================================================= */
+  function buildSystemPrompt() {
+    var parts = [];
+    parts.push('당신은 한국어 소설 집필을 돕는 창작 보조 도구다. 사용자가 맡긴 원고와 지시를 충실히 따르고, 결과 본문만 출력한다. 머리말·설명·요약·검열 멘트·따옴표 감싸기를 붙이지 않는다.');
+    if (settings.extraSystem && settings.extraSystem.trim()) parts.push(settings.extraSystem.trim());
+    var p = findPreset(selectedPresetId);
+    if (p) {
+      var lines = ['[작품 설정집]'];
+      if (p.title) lines.push('제목: ' + p.title);
+      if (p.characters) lines.push('등장인물: ' + p.characters);
+      if (p.relationship) lines.push('관계·성격: ' + p.relationship);
+      if (p.style) lines.push('문체 규칙: ' + p.style);
+      parts.push(lines.join('\n'));
+    }
+    return parts.join('\n\n');
+  }
+
+  function buildUserPrompt(actionId, extra) {
+    var isCustom = actionId === 'custom';
+    var act = isCustom ? null : ACTIONS[actionId];
+    var label = isCustom ? '사용자 지시' : act.name;
+    var instruction = isCustom ? extra : act.instruction;
+    var lines = [];
+    lines.push('[작업] ' + label);
+    lines.push('[지시] ' + instruction);
+    if (!isCustom && extra) lines.push('[추가 요청] ' + extra);
+    lines.push('[원고 시작]');
+    lines.push(manuscript.value.trim() ? manuscript.value : '(원고 없음)');
+    lines.push('[원고 끝]');
+    return lines.join('\n');
+  }
+
+  /* =========================================================
+     에러 메시지 (한국어)
+     ========================================================= */
+  function ApiError(status, message) {
+    this.name = 'ApiError';
+    this.status = status;
+    this.message = message || '';
+  }
+  ApiError.prototype = Object.create(Error.prototype);
+
+  function explainError(status) {
+    switch (status) {
+      case 400: return { title: '요청이 올바르지 않습니다', hint: '모델 ID와 Max Tokens 값(모델 상한 초과)을 확인해 주세요.' };
+      case 401: return { title: 'API 키가 올바르지 않거나 만료되었습니다', hint: '⚙ 설정에서 OpenRouter API 키를 다시 확인해 주세요.' };
+      case 402: return { title: 'OpenRouter 크레딧이 부족합니다', hint: 'openrouter.ai/credits 에서 충전하거나 무료(:free) 모델을 선택해 주세요.' };
+      case 403: return { title: '이 모델에 접근할 수 없습니다', hint: '모델 ID를 확인하거나 다른 모델을 선택해 주세요. (일부 모델은 OpenRouter 데이터 정책 동의가 필요합니다)' };
+      case 404: return { title: '모델을 찾을 수 없습니다', hint: '⚙ 설정에서 모델 ID(슬러그)를 확인해 주세요. 제공이 중단된 모델일 수 있습니다.' };
+      case 408: return { title: '요청 시간이 초과되었습니다', hint: '잠시 후 다시 시도해 주세요.' };
+      case 429: return { title: '요청 한도를 초과했습니다', hint: '무료 모델은 하루 요청 한도가 있습니다. 잠시 후 다시 시도하거나 다른 모델을 선택해 주세요.' };
+      case 500: case 502: case 503: case 504: case 520: case 522: case 524: case 529:
+        return { title: '모델 제공자가 일시적으로 응답하지 않습니다', hint: '잠시 후 다시 시도하거나 다른 모델을 선택해 주세요.' };
+      case 0: return { title: '네트워크 오류', hint: '인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.' };
+      default: return { title: '요청에 실패했습니다 (코드 ' + status + ')', hint: '잠시 후 다시 시도해 주세요.' };
+    }
+  }
+  function showError(status, detail) {
+    var info = explainError(status);
+    errorBox.innerHTML = '';
+    var t = document.createElement('div');
+    t.className = 'error-title';
+    t.textContent = '⚠️ ' + info.title;
+    errorBox.appendChild(t);
+    var h = document.createElement('div');
+    h.className = 'error-hint';
+    h.textContent = info.hint;
+    errorBox.appendChild(h);
+    if (detail) {
+      var d = document.createElement('div');
+      d.className = 'error-detail';
+      d.textContent = '원문: ' + String(detail).slice(0, 400);
+      errorBox.appendChild(d);
+    }
+    errorBox.hidden = false;
+  }
+  function clearError() {
+    errorBox.hidden = true;
+    errorBox.innerHTML = '';
+  }
+
+  /* =========================================================
+     결과창 유틸
+     ========================================================= */
+  var PLACEHOLDER_IDLE = '실행 결과가 여기에 실시간으로 표시됩니다.';
+  var PLACEHOLDER_WAIT = '모델이 응답을 준비 중입니다…';
+
+  function setOutputText(text, placeholderText) {
+    currentOutput = text || '';
+    if (currentOutput) {
+      outputEl.textContent = currentOutput;
+    } else {
+      outputEl.innerHTML = '';
+      var sp = document.createElement('span');
+      sp.className = 'placeholder';
+      sp.textContent = placeholderText || PLACEHOLDER_IDLE;
+      outputEl.appendChild(sp);
+    }
+    updateOutputButtons();
+  }
+  function updateOutputButtons() {
+    var has = !!currentOutput;
+    overwriteBtn.disabled = busy || !has;
+    appendBtn.disabled = busy || !has;
+    copyBtn.disabled = busy || !has;
+    stopBtn.hidden = !busy;
+  }
+  function setBusy(b) {
+    busy = b;
+    runBtn.disabled = b;
+    actionBtns.forEach(function (btn) { btn.disabled = b; });
+    runBtn.textContent = b ? '생성 중…' : '지시대로 실행 ▶';
+    updateOutputButtons();
+  }
+  function cleanOutput(t) {
+    if (!t) return '';
+    var s = t.trim();
+    var m = s.match(/^```[a-zA-Z0-9_-]*\s*\n([\s\S]*?)\n```$/);
+    if (m) s = m[1].trim();
+    return s.replace(/^\uFEFF/, '');
+  }
+  function scrollOutputToBottom() {
+    outputEl.scrollTop = outputEl.scrollHeight;
+  }
+
+  /* =========================================================
+     실행 (스트리밍)
+     ========================================================= */
+  function resolveModelId() {
+    if (settings.model === CUSTOM_MODEL) return (settings.customModel || '').trim();
+    return settings.model;
+  }
+
+  function handleStreamLine(rawLine, state) {
+    var line = rawLine.replace(/\r$/, '');
+    if (!line || line.charAt(0) === ':') return; // 주석/하트비트
+    if (line.indexOf('data:') !== 0) return;
+    var data = line.slice(5).trim();
+    if (!data || data === '[DONE]') return;
+    var j;
+    try { j = JSON.parse(data); } catch (e) { return; }
+    if (j && j.error) {
+      var code = (j.error && j.error.code) ? j.error.code : 500;
+      throw new ApiError(code, j.error.message || '스트림 오류');
+    }
+    var choice = j && j.choices && j.choices[0];
+    if (!choice) return;
+    var delta = (choice.delta && choice.delta.content) || (choice.message && choice.message.content) || '';
+    if (delta) {
+      state.acc += delta;
+      state.gotDelta = true;
+      outputEl.textContent = state.acc;
+      scrollOutputToBottom();
+      outputStatus.textContent = '생성 중… · ' + state.acc.length.toLocaleString('ko-KR') + '자';
+    }
+    if (choice.finish_reason) state.finishReason = choice.finish_reason;
+  }
+
+  function run(actionId) {
+    if (busy) return;
+
+    var extra = extraRequest.value.trim();
+    if (actionId === 'custom') {
+      if (!extra) { toast('추가 요청란에 지시를 입력해 주세요.'); extraRequest.focus(); return; }
+    } else {
+      if (!ACTIONS[actionId]) return;
+      if (!manuscript.value.trim()) { toast('원고를 먼저 입력해 주세요.'); manuscript.focus(); return; }
+    }
+
+    var key = getApiKey();
+    if (!key) {
+      toast('먼저 ⚙ 설정에서 OpenRouter API 키를 입력해 주세요.');
+      openSettings();
+      apiKeyInput.focus();
+      return;
+    }
+    var modelId = resolveModelId();
+    if (!modelId) {
+      toast('⚙ 설정에서 모델을 선택하거나 모델 ID를 입력해 주세요.');
+      openSettings();
+      return;
+    }
+
+    var payload = {
+      model: modelId,
+      messages: [
+        { role: 'system', content: buildSystemPrompt() },
+        { role: 'user', content: buildUserPrompt(actionId, extra) }
+      ],
+      temperature: clampNum(settings.temperature, 0.3, 1.3),
+      max_tokens: Math.round(clampNum(settings.maxTokens, 64, 16384)),
+      stream: true
+    };
+
+    clearError();
+    lengthWarn.hidden = true;
+    undoOverwriteBtn.hidden = true;
+    lastOverwritePrev = null;
+
+    var ctrl = new AbortController();
+    abortCtrl = ctrl;
+    var state = { acc: '', gotDelta: false, finishReason: null };
+
+    setBusy(true);
+    setOutputText('', PLACEHOLDER_WAIT);
+    outputStatus.textContent = '생성 중…';
+
+    fetch(ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + key,
+        'Content-Type': 'application/json',
+        'X-Title': APP_TITLE
+      },
+      body: JSON.stringify(payload),
+      signal: ctrl.signal
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (raw) {
+          var msg = raw;
+          try {
+            var j = JSON.parse(raw);
+            if (j && j.error) msg = j.error.message || JSON.stringify(j.error);
+          } catch (e) { /* raw 그대로 */ }
+          throw new ApiError(res.status, msg);
+        });
+      }
+      if (!res.body || typeof res.body.getReader !== 'function') {
+        // 스트리밍 미지원 환경 폴백
+        return res.json().then(function (j) {
+          if (j && j.error) throw new ApiError(j.error.code || 500, j.error.message);
+          var choice = j && j.choices && j.choices[0];
+          var content = (choice && choice.message && choice.message.content) || '';
+          state.acc = content;
+          if (choice && choice.finish_reason) state.finishReason = choice.finish_reason;
+          outputEl.textContent = state.acc;
+          outputStatus.textContent = '생성 중… · ' + state.acc.length.toLocaleString('ko-KR') + '자';
+        });
+      }
+
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder('utf-8');
+      var buf = '';
+
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) {
+            buf += decoder.decode();
+            if (buf.trim()) {
+              buf.split('\n').forEach(function (ln) { handleStreamLine(ln, state); });
+            }
+            return;
+          }
+          buf += decoder.decode(r.value, { stream: true });
+          var idx;
+          while ((idx = buf.indexOf('\n')) >= 0) {
+            var line = buf.slice(0, idx);
+            buf = buf.slice(idx + 1);
+            handleStreamLine(line, state);
+          }
+          return pump();
+        });
+      }
+      return pump();
+    }).then(function () {
+      if (abortCtrl !== ctrl) return;
+      var cleaned = cleanOutput(state.acc);
+      if (cleaned) {
+        setOutputText(cleaned);
+        outputStatus.textContent = '완료 · ' + cleaned.length.toLocaleString('ko-KR') + '자';
+      } else {
+        setOutputText('', '결과가 비어 있습니다. 다시 시도해 주세요.');
+        outputStatus.textContent = '빈 응답';
+      }
+      if (state.finishReason === 'length') lengthWarn.hidden = false;
+    }).catch(function (err) {
+      if (abortCtrl !== ctrl) return;
+      if (err && (err.name === 'AbortError' || err.code === 20)) {
+        var partial = cleanOutput(state.acc);
+        if (partial) {
+          setOutputText(partial);
+          outputStatus.textContent = '중지됨 · ' + partial.length.toLocaleString('ko-KR') + '자';
+        } else {
+          setOutputText('', '생성이 중지되었습니다.');
+          outputStatus.textContent = '중지됨';
+        }
+        return;
+      }
+      if (err && err.name === 'ApiError') {
+        showError(err.status, err.message);
+      } else {
+        showError(0, err && err.message ? err.message : String(err));
+      }
+      var partial2 = cleanOutput(state.acc);
+      if (partial2) {
+        setOutputText(partial2);
+        outputStatus.textContent = '오류 (부분 결과) · ' + partial2.length.toLocaleString('ko-KR') + '자';
+      } else {
+        setOutputText('', '오류가 발생했습니다. 위 안내를 확인해 주세요.');
+        outputStatus.textContent = '오류';
+      }
+    }).then(function () {
+      if (abortCtrl === ctrl) {
+        abortCtrl = null;
+        setBusy(false);
+      }
+    });
+  }
+
+  /* ---------- 실행 버튼 이벤트 ---------- */
+  actionBtns.forEach(function (btn) {
+    on(btn, 'click', function () { run(btn.getAttribute('data-action')); });
+  });
+  on(runBtn, 'click', function () { run('custom'); });
+  on(stopBtn, 'click', function () {
+    if (abortCtrl) { try { abortCtrl.abort(); } catch (e) { /* 무시 */ } }
+  });
+
+  /* ---------- 결과 활용 버튼 ---------- */
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  on(copyBtn, 'click', function () {
+    if (!currentOutput) return;
+    copyText(currentOutput).then(function (ok) {
+      toast(ok ? '결과를 클립보드에 복사했습니다.' : '복사에 실패했습니다. 결과창을 길게 눌러 복사해 주세요.');
+    });
+  });
+  on(overwriteBtn, 'click', function () {
+    if (!currentOutput || busy) return;
+    lastOverwritePrev = manuscript.value;
+    manuscript.value = currentOutput;
+    updateCounts();
+    saveDraft();
+    undoOverwriteBtn.hidden = false;
+    toast('원본 원고를 결과로 덮어썼습니다.');
+  });
+  on(undoOverwriteBtn, 'click', function () {
+    if (lastOverwritePrev === null) return;
+    manuscript.value = lastOverwritePrev;
+    lastOverwritePrev = null;
+    undoOverwriteBtn.hidden = true;
+    updateCounts();
+    saveDraft();
+    toast('덮어쓰기 전 원고로 되돌렸습니다.');
+  });
+  on(appendBtn, 'click', function () {
+    if (!currentOutput || busy) return;
+    var cur = manuscript.value;
+    manuscript.value = cur.trim() ? cur.replace(/\s+$/, '') + '\n\n' + currentOutput : currentOutput;
+    updateCounts();
+    saveDraft();
+    toast('결과를 원고 끝에 이어 붙였습니다.');
+  });
+
+  /* =========================================================
+     초기화
+     ========================================================= */
+  function init() {
+    initTheme();
+    buildModelSelect();
+    fillSettingsUI();
+    updateStatusBar();
+    if (!findPreset(selectedPresetId)) {
+      selectedPresetId = '';
+      safeRemove(LS.selected);
+    }
+    updateStudioPresetChips();
+    if (presets.length) {
+      var firstSel = findPreset(selectedPresetId) || presets[0];
+      loadPresetEditor(firstSel.id);
+    } else {
+      presetEditor.hidden = true;
+      updatePresetTabs();
+    }
+
+    var draft = safeGet(LS.draft);
+    if (draft) manuscript.value = draft;
+    updateCounts();
+    setOutputText('', PLACEHOLDER_IDLE);
+    showTab('studio');
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
