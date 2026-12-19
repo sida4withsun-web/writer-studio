@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>mobile test harness 390x844</title>
+<style>
+  html,body{margin:0;padding:0;background:#888;}
+  #frame{display:block;width:390px;height:844px;border:0;background:#fff;margin:0;}
+</style>
+</head>
+<body>
+<iframe id="frame" title="mobile preview" src="./index.html?load=1"></iframe>
+<script>
+  window.__errs = [];
+  window.__loaded = 0;
+  var frame = document.getElementById('frame');
+  frame.addEventListener('load', function () {
+    window.__loaded++;
+    var w = frame.contentWindow;
+    try {
+      w.addEventListener('error', function (e) {
+        window.__errs.push('error: ' + (e.message || '') + ' @' + (e.filename || '') + ':' + (e.lineno || ''));
+      });
+      w.addEventListener('unhandledrejection', function (e) {
+        window.__errs.push('rejection: ' + String(e.reason));
+      });
+      var origErr = w.console.error;
+      w.console.error = function () {
+        window.__errs.push('console.error: ' + Array.prototype.join.call(arguments, ' '));
+        return origErr.apply(w.console, arguments);
+      };
+    } catch (e) {
+      window.__errs.push('attach failed: ' + e);
+    }
+    if (window.__loaded === 1) {
+      // 리스너 부착 후 한 번 더 로드해서 초기화 중 오류까지 수집
+      frame.src = './index.html?load=2';
+    }
+  });
+</script>
+</body>
+</html>
