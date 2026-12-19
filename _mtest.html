@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>mobile test harness (temporary)</title>
+<style>
+  body{margin:0;background:#777}
+  #f{width:390px;height:844px;border:0;display:block;margin:0 auto;background:#fff}
+</style>
+</head>
+<body>
+<iframe id="f" title="Writer Studio mobile preview"></iframe>
+<script>
+(function () {
+  var f = document.getElementById('f');
+  window.__harnessLoaded = false;
+  window.T = {
+    doc: function () { return f.contentDocument; },
+    win: function () { return f.contentWindow; },
+    errors: function () { try { return f.contentWindow.__errs || []; } catch (e) { return ['inaccessible: ' + e.message]; } },
+    alerts: function () { try { return f.contentWindow.__alerts || []; } catch (e) { return []; } },
+    q: function (sel) { return f.contentDocument.querySelector(sel); },
+    qa: function (sel) { return Array.prototype.slice.call(f.contentDocument.querySelectorAll(sel)); },
+    text: function (sel) { var el = f.contentDocument.querySelector(sel); return el ? el.textContent : null; },
+    val: function (sel) { var el = f.contentDocument.querySelector(sel); return el ? el.value : null; },
+    hidden: function (sel) { var el = f.contentDocument.querySelector(sel); return el ? !!el.hidden : null; },
+    visible: function (sel) {
+      var el = f.contentDocument.querySelector(sel);
+      if (!el || el.hidden) return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    },
+    box: function (sel) {
+      var el = f.contentDocument.querySelector(sel);
+      if (!el) return null;
+      var r = el.getBoundingClientRect();
+      return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
+    },
+    checked: function (sel) { var el = f.contentDocument.querySelector(sel); return el ? !!el.checked : null; },
+    click: function (sel) { var el = f.contentDocument.querySelector(sel); if (!el) return 'missing ' + sel; el.click(); return 'ok'; },
+    setVal: function (sel, v) {
+      var el = f.contentDocument.querySelector(sel);
+      if (!el) return 'missing ' + sel;
+      el.value = v;
+      el.dispatchEvent(new f.contentWindow.Event('input', { bubbles: true }));
+      el.dispatchEvent(new f.contentWindow.Event('change', { bubbles: true }));
+      return 'ok';
+    },
+    setFile: function (sel, name, text) {
+      var w = f.contentWindow;
+      var el = f.contentDocument.querySelector(sel);
+      if (!el) return 'missing ' + sel;
+      var bytes = new w.TextEncoder().encode(text);
+      var file = new w.File([bytes], name, { type: 'text/plain' });
+      var dt = new w.DataTransfer();
+      dt.items.add(file);
+      el.files = dt.files;
+      el.dispatchEvent(new w.Event('change', { bubbles: true }));
+      return 'ok:' + file.size;
+    },
+    setFileBytes: function (sel, name, bytesArr) {
+      var w = f.contentWindow;
+      var el = f.contentDocument.querySelector(sel);
+      if (!el) return 'missing ' + sel;
+      var file = new w.File([new Uint8Array(bytesArr)], name, { type: 'text/plain' });
+      var dt = new w.DataTransfer();
+      dt.items.add(file);
+      el.files = dt.files;
+      el.dispatchEvent(new w.Event('change', { bubbles: true }));
+      return 'ok:' + file.size;
+    },
+    b64bytes: function (b64) {
+      var bin = atob(b64);
+      var out = new Array(bin.length);
+      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    },
+    scroll: function () {
+      var d = f.contentDocument.documentElement;
+      return { clientWidth: d.clientWidth, scrollWidth: d.scrollWidth, innerWidth: f.contentWindow.innerWidth, frameWidth: f.clientWidth, bodyScrollWidth: f.contentDocument.body.scrollWidth };
+    },
+    ls: function (k) { try { return f.contentWindow.localStorage.getItem(k); } catch (e) { return 'ERR ' + e.message; } },
+    setLs: function (k, v) { try { f.contentWindow.localStorage.setItem(k, v); return 'ok'; } catch (e) { return 'ERR ' + e.message; } },
+    removeLs: function (k) { try { f.contentWindow.localStorage.removeItem(k); return 'ok'; } catch (e) { return 'ERR ' + e.message; } },
+    lsKeys: function () {
+      try {
+        var out = {};
+        var s = f.contentWindow.localStorage;
+        for (var i = 0; i < s.length; i++) { var k = s.key(i); out[k] = s.getItem(k); }
+        return out;
+      } catch (e) { return 'ERR ' + e.message; }
+    },
+    confirmTrue: function () { f.contentWindow.confirm = function () { return true; }; return 'ok'; },
+    confirmFalse: function () { f.contentWindow.confirm = function () { return false; }; return 'ok'; },
+    captureExport: function () {
+      window.T.lastBlob = null;
+      var w = f.contentWindow;
+      w.URL.createObjectURL = function (b) { window.T.lastBlob = b; return 'blob:test-capture'; };
+      w.HTMLAnchorElement.prototype.click = function () { window.T.anchorDownload = this.download; };
+      return 'ok';
+    },
+    blobText: function () {
+      return new Promise(function (resolve) {
+        if (!window.T.lastBlob) return resolve(null);
+        var r = new f.contentWindow.FileReader();
+        r.onload = function () { resolve(String(r.result)); };
+        r.onerror = function () { resolve('READ_ERR'); };
+        r.readAsText(window.T.lastBlob);
+      });
+    },
+    lastReq: null,
+    resetReq: function () { window.T.lastReq = null; },
+    mock: function (kind) {
+      var w = f.contentWindow;
+      w.fetch = function (url, opts) {
+        var info = { url: String(url), method: opts && opts.method, headers: opts && opts.headers, body: null };
+        try { info.body = opts && opts.body ? JSON.parse(opts.body) : null; } catch (e) { info.body = opts && opts.body; }
+        window.T.lastReq = info;
+        function sse(chunks) {
+          var enc = new w.TextEncoder();
+          var parts = chunks.map(function (t) { return enc.encode(t); });
+          var i = 0;
+          return Promise.resolve({
+            ok: true, status: 200,
+            body: { getReader: function () { return { read: function () { if (i < parts.length) return Promise.resolve({ done: false, value: parts[i++] }); return Promise.resolve({ done: true }); } }; } },
+            text: function () { return Promise.resolve(chunks.join('')); },
+            json: function () { return Promise.resolve(JSON.parse(chunks.join(''))); }
+          });
+        }
+        var line = function (o) { return 'data: ' + JSON.stringify(o) + '\n\n'; };
+        if (kind === 'gemini_ok') {
+          return sse([
+            line({ candidates: [{ content: { parts: [{ text: '이어 쓴 ' }], role: 'model' } }] }),
+            line({ candidates: [{ content: { parts: [{ text: '문장입니다.' }], role: 'model' }, finishReason: 'STOP' }] })
+          ]);
+        }
+        if (kind === 'openrouter_ok') {
+          return sse([
+            line({ choices: [{ delta: { content: '다듬은 ' } }] }),
+            line({ choices: [{ delta: { content: '문장입니다.' }, finish_reason: 'stop' }] })
+          ]);
+        }
+        return Promise.reject(new Error('unexpected mock kind: ' + kind));
+      };
+    }
+  };
+
+  var inject = '<script>window.__errs=[];window.__alerts=[];window.addEventListener("error",function(e){window.__errs.push("error: "+(e.message||e.error));});window.addEventListener("unhandledrejection",function(e){window.__errs.push("unhandledrejection: "+(e.reason&&(e.reason.message||e.reason)));});(function(){var ce=console.error;console.error=function(){window.__errs.push("console.error: "+Array.prototype.join.call(arguments," "));return ce.apply(console,arguments);};var al=window.alert;window.alert=function(m){window.__alerts.push(String(m));};})();<\/script>';
+
+  fetch('./index.html?v=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (html) {
+      f.srcdoc = html.replace('<head>', '<head>' + inject);
+      f.addEventListener('load', function () { window.__harnessLoaded = true; });
+    });
+})();
+</script>
+</body>
+</html>

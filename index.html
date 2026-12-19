@@ -290,6 +290,22 @@
     padding:2px 8px;border-radius:999px;white-space:nowrap;
   }
   .dirty-note{color:var(--warn) !important;font-weight:600}
+  .ptab .ptab-extra{font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .ptab.active .ptab-extra{color:var(--accent)}
+  .chip .chip-extra{font-size:11.5px;font-weight:600;opacity:.78}
+  .label-sub{font-weight:600;color:var(--muted)}
+  .count-inline{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap;flex:0 0 auto}
+  .prev-tools{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  .prev-tools-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .check-inline{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;line-height:1.35;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .check-inline input{width:17px;height:17px;accent-color:var(--accent);flex:0 0 auto;margin:0}
+  .prev-panel{margin-top:10px}
+  .prev-search-row{display:flex;align-items:center;gap:8px}
+  .prev-search{flex:1;min-width:0;padding:8px 11px;border-radius:10px}
+  .prev-reader{margin-top:8px;max-height:46vh;overflow-y:auto;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;font-family:"Nanum Myeongjo","AppleMyungjo","Batang",Georgia,serif;font-size:15.5px;line-height:1.8;position:relative;-webkit-overflow-scrolling:touch}
+  .prev-reader:focus{outline:none;border-color:var(--accent)}
+  .prev-reader mark{background:#ffe066;color:#2b2620;border-radius:2px;padding:0 1px}
+  html[data-theme="dark"] .prev-reader mark{background:#8a6d00;color:#fff3c4}
   .empty-state{
     padding:18px 14px;text-align:center;
     font-size:13px;color:var(--muted);
@@ -441,6 +457,23 @@
       <div id="studioPresetChips" class="chip-row" style="margin-top:9px" role="group" aria-label="설정집 선택"></div>
       <div id="studioPresetHint" class="hint" hidden>저장된 설정집이 없습니다. 오른쪽 <b>설정집 편집 →</b>에서 작품을 추가해 보세요.</div>
       <div class="hint">고른 설정집은 시스템 프롬프트에 자동으로 들어갑니다.</div>
+      <div id="studioPrevTools" class="prev-tools" hidden>
+        <div class="prev-tools-row">
+          <button id="studioPrevToggle" class="btn btn-small" type="button" aria-expanded="false" aria-controls="studioPrevPanel">📖 앞 내용 보기 (0자)</button>
+          <label class="check-inline" for="usePrevTextChk"><input id="usePrevTextChk" type="checkbox" checked> 앞 내용도 AI에게 같이 참고시키기</label>
+        </div>
+        <div id="studioPrevPanel" class="prev-panel" hidden>
+          <div class="prev-search-row">
+            <input id="studioPrevSearch" class="input prev-search" type="search" placeholder="앞 내용에서 검색" aria-label="앞 내용 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <span id="studioPrevMatchInfo" class="hint-inline" aria-live="polite"></span>
+          </div>
+          <div class="row-gap" style="margin-top:6px">
+            <button id="studioPrevTopBtn" class="btn btn-small" type="button">⬆ 맨 위로</button>
+            <button id="studioPrevBottomBtn" class="btn btn-small" type="button">⬇ 맨 아래로</button>
+          </div>
+          <div id="studioPrevBody" class="prev-reader" tabindex="0" aria-label="앞 내용 본문"></div>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -520,6 +553,19 @@
       <div class="field">
         <label for="pStyle">문체 규칙</label>
         <textarea id="pStyle" class="input textarea-small" rows="3" placeholder="시점, 문체, 문장 길이, 묘사·수위 표현 방식 등"></textarea>
+      </div>
+      <div class="field">
+        <div class="row-between" style="margin-bottom:7px">
+          <label for="pCurrentText" style="margin-bottom:0">현재까지 글 <span class="label-sub">(선택 · 앞 내용 참고용)</span></label>
+          <span class="count-inline"><span id="pCurrentCount">0자</span><button id="pCurrentClearBtn" class="link-btn" type="button">비우기</button></span>
+        </div>
+        <div class="row-gap" style="margin-top:0">
+          <button id="pCurrentTxtBtn" class="btn btn-small" type="button">📄 .txt 파일 불러오기</button>
+          <span id="pCurrentFileInfo" class="hint-inline" hidden></span>
+        </div>
+        <input id="pCurrentFile" type="file" accept=".txt,text/plain" hidden>
+        <textarea id="pCurrentText" class="input textarea-small mt-s" rows="6" placeholder="지금까지 쓴 본문을 붙여넣거나 .txt 파일로 불러오세요. 이어 쓰기·퇴고 때 앞 내용으로 참고합니다." spellcheck="false" aria-label="현재까지 글"></textarea>
+        <p id="pCurrentLimitNote" class="hint">※ 길이가 길면 AI에는 최근 약 15,000자까지 자동 전달됩니다.</p>
       </div>
       <div class="row-gap">
         <button id="presetSaveBtn" class="btn btn-primary" type="submit">저장</button>
@@ -633,6 +679,7 @@
       <ul class="guide-list">
         <li><b>키는 비밀번호처럼:</b> 공용 기기에서는 ⚙ 설정 → <b>키 지우기</b>로 지우세요. 키가 새었다면 openrouter.ai/keys 또는 aistudio.google.com/apikey에서 기존 키를 삭제하고 새로 발급하세요.</li>
         <li><b>설정집 백업:</b> 설정집 탭의 <b>내보내기</b>로 JSON 파일을 받아 두면 브라우저를 바꾸거나 캐시가 지워져도 <b>가져오기</b>로 되살릴 수 있습니다.</li>
+        <li><b>앞 내용 참고:</b> 설정집 편집기의 <b>현재까지 글</b>에 지금까지 쓴 원고(.txt 불러오기 또는 붙여넣기)를 넣어 저장하면 이어 쓰기·퇴고 때 AI가 앞 맥락을 함께 참고합니다. 작업실에서 <b>📖 앞 내용 보기</b>로 펼쳐 읽고 검색할 수 있고, <b>앞 내용도 AI에게 같이 참고시키기</b> 체크를 끄면 확인용으로만 두고 보내지 않습니다.</li>
         <li><b>문체 고정:</b> 설정의 <b>추가 시스템 지시문</b>에 “건조하고 담백한 문체, 짧은 문장, 과한 비유 금지”처럼 취향 규칙을 적어 두면 매번 말하지 않아도 문체가 일관됩니다.</li>
         <li><b>오류 대처:</b> OpenRouter는 401 키 문제, 402 크레딧 부족, 429 요청 한도 초과입니다. Gemini는 400·403 키 문제, 429 무료 한도 초과, <b>안전 필터 차단</b>이 있습니다. 차단되면 상단에서 <b>🔥 OpenRouter</b> 모드로 바꿔 보세요. 화면에 한국어로 원인이 표시됩니다.</li>
         <li><b>저장 위치:</b> API 키·설정·설정집·원고 초안은 모두 이 브라우저의 localStorage에만 저장됩니다. 서버가 따로 없어서 같은 주소로 들어온 다른 사람에게는 빈 화면만 보입니다. (상단의 <b>🔒 내 기기에만 저장 · 타인 열람 불가</b> 배지)</li>
@@ -754,10 +801,13 @@
     presets: 'writerstudio.presets.v1',
     draft: 'writerstudio.draft.v1',
     selected: 'writerstudio.selectedPreset.v1',
-    theme: 'writerstudio.theme'
+    theme: 'writerstudio.theme',
+    referPrev: 'writerstudio.referPrevText.v1'
   };
   var ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
   var APP_TITLE = 'Writer Studio';
+  // '현재까지 글'은 이 길이까지는 전문 그대로, 넘으면 가장 뒤쪽(최근) 이 길이만큼만 AI에 전달한다.
+  var MAX_RECENT_CHARS = 15000;
 
   /* =========================================================
      모델 목록 (OpenRouter 카탈로그 확인 기준)
@@ -870,10 +920,27 @@
   var pCharacters = $('pCharacters');
   var pRelation = $('pRelation');
   var pStyle = $('pStyle');
+  var pCurrentText = $('pCurrentText');
+  var pCurrentCount = $('pCurrentCount');
+  var pCurrentClearBtn = $('pCurrentClearBtn');
+  var pCurrentTxtBtn = $('pCurrentTxtBtn');
+  var pCurrentFile = $('pCurrentFile');
+  var pCurrentFileInfo = $('pCurrentFileInfo');
+  var pCurrentLimitNote = $('pCurrentLimitNote');
   var addPresetBtn = $('addPresetBtn');
   var exportBtn = $('exportBtn');
   var importBtn = $('importBtn');
   var importFile = $('importFile');
+
+  var studioPrevTools = $('studioPrevTools');
+  var studioPrevToggle = $('studioPrevToggle');
+  var usePrevTextChk = $('usePrevTextChk');
+  var studioPrevPanel = $('studioPrevPanel');
+  var studioPrevSearch = $('studioPrevSearch');
+  var studioPrevMatchInfo = $('studioPrevMatchInfo');
+  var studioPrevTopBtn = $('studioPrevTopBtn');
+  var studioPrevBottomBtn = $('studioPrevBottomBtn');
+  var studioPrevBody = $('studioPrevBody');
 
   var settingsBackdrop = $('settingsBackdrop');
   var closeSettingsBtn = $('closeSettingsBtn');
@@ -919,6 +986,8 @@
   var geminiKeyVisible = false;
   var toastTimer = null;
   var lastFocused = null;
+  var prevPanelOpen = false;
+  var referPrevText = safeGet(LS.referPrev) !== '0'; // 기본 켜짐 (앞 내용도 AI에게 참고시킴)
 
   /* =========================================================
      localStorage 유틸
@@ -987,7 +1056,8 @@
       title: String(p.title == null ? '' : p.title).trim(),
       characters: String(p.characters == null ? '' : p.characters),
       relationship: String(p.relationship == null ? '' : p.relationship),
-      style: String(p.style == null ? '' : p.style)
+      style: String(p.style == null ? '' : p.style),
+      currentText: String(p.currentText == null ? '' : p.currentText)
     };
   }
   function genId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -1369,12 +1439,12 @@
     return presets.filter(function (x) { return x.id === id; })[0] || null;
   }
   function fieldsSnapshot() {
-    return JSON.stringify([pTitle.value, pCharacters.value, pRelation.value, pStyle.value]);
+    return JSON.stringify([pTitle.value, pCharacters.value, pRelation.value, pStyle.value, pCurrentText.value]);
   }
   function isEditorDirty() {
     if (presetEditor.hidden) return false;
     if (editingPresetId === null) {
-      return !!(pTitle.value.trim() || pCharacters.value.trim() || pRelation.value.trim() || pStyle.value.trim());
+      return !!(pTitle.value.trim() || pCharacters.value.trim() || pRelation.value.trim() || pStyle.value.trim() || pCurrentText.value.trim());
     }
     if (!findPreset(editingPresetId)) return false;
     return fieldsSnapshot() !== editorSnapshot;
@@ -1389,8 +1459,172 @@
     }
     presetEditedInfo.classList.toggle('dirty-note', dirty);
   }
-  [pTitle, pCharacters, pRelation, pStyle].forEach(function (el) {
+  [pTitle, pCharacters, pRelation, pStyle, pCurrentText].forEach(function (el) {
     on(el, 'input', markEditorDirty);
+  });
+
+  /* ---------- 현재까지 글 (선택 · 앞 내용 참고용) ---------- */
+  function updateCurrentCount() {
+    var len = pCurrentText.value.length;
+    pCurrentCount.textContent = len.toLocaleString('ko-KR') + '자';
+    if (len > MAX_RECENT_CHARS) {
+      pCurrentLimitNote.textContent = '※ ' + len.toLocaleString('ko-KR') + '자 — 길이가 길어 AI에는 최근 ' + MAX_RECENT_CHARS.toLocaleString('ko-KR') + '자까지만 자동 전달됩니다.';
+      pCurrentLimitNote.classList.add('hint-warn');
+    } else {
+      pCurrentLimitNote.textContent = '※ 길이가 길면 AI에는 최근 약 ' + MAX_RECENT_CHARS.toLocaleString('ko-KR') + '자까지 자동 전달됩니다.';
+      pCurrentLimitNote.classList.remove('hint-warn');
+    }
+  }
+  on(pCurrentText, 'input', updateCurrentCount);
+
+  function decodeTextBuffer(buf) {
+    if (!buf) return '';
+    var bytes = new Uint8Array(buf);
+    var text;
+    try {
+      if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+        text = new TextDecoder('utf-16le').decode(bytes.subarray(2));
+      } else if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+        text = new TextDecoder('utf-16be').decode(bytes.subarray(2));
+      } else {
+        var body = bytes;
+        if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+          body = bytes.subarray(3);
+        }
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(body);
+        } catch (eUtf8) {
+          try {
+            // CP949(EUC-KR)로 저장된 .txt 폴백
+            text = new TextDecoder('euc-kr', { fatal: true }).decode(body);
+          } catch (eKr) {
+            text = new TextDecoder('utf-8').decode(body);
+          }
+        }
+      }
+    } catch (e) {
+      text = new TextDecoder('utf-8').decode(bytes);
+    }
+    return String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/^\s+|\s+$/g, '');
+  }
+
+  on(pCurrentTxtBtn, 'click', function () { pCurrentFile.click(); });
+  on(pCurrentFile, 'change', function () {
+    var file = pCurrentFile.files && pCurrentFile.files[0];
+    pCurrentFile.value = '';
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var text = decodeTextBuffer(reader.result);
+        pCurrentText.value = text;
+        pCurrentFileInfo.textContent = '📄 ' + file.name + ' · ' + text.length.toLocaleString('ko-KR') + '자';
+        pCurrentFileInfo.hidden = false;
+        updateCurrentCount();
+        markEditorDirty();
+        toast('“' + file.name + '”에서 ' + text.length.toLocaleString('ko-KR') + '자를 불러왔습니다. 저장을 눌러 반영하세요.');
+      } catch (err) {
+        window.alert('파일을 읽을 수 없습니다. UTF-8 또는 EUC-KR 텍스트(.txt) 파일인지 확인해 주세요.');
+      }
+    };
+    reader.onerror = function () { window.alert('파일을 읽을 수 없습니다.'); };
+    reader.readAsArrayBuffer(file);
+  });
+
+  on(pCurrentClearBtn, 'click', function () {
+    if (!pCurrentText.value) { toast('이미 비어 있습니다.'); return; }
+    if (!window.confirm('현재까지 글 입력창을 비울까요? (저장을 누르면 설정집에서도 지워집니다)')) return;
+    pCurrentText.value = '';
+    pCurrentFileInfo.hidden = true;
+    pCurrentFileInfo.textContent = '';
+    updateCurrentCount();
+    markEditorDirty();
+    toast('현재까지 글을 비웠습니다. 저장을 눌러 반영하세요.');
+  });
+
+  /* ---------- 작업실: 앞 내용 보기 (펼쳐 읽기 · 검색 · 이동) ---------- */
+  function appliedPresetText() {
+    var p = findPreset(selectedPresetId);
+    return p ? (p.currentText || '').trim() : '';
+  }
+
+  function renderPrevReader(query) {
+    var text = appliedPresetText();
+    var q = (query || '').trim();
+    studioPrevBody.innerHTML = '';
+    if (!q) {
+      studioPrevBody.textContent = text;
+      studioPrevMatchInfo.textContent = '';
+      return 0;
+    }
+    var lower = text.toLowerCase();
+    var ql = q.toLowerCase();
+    var idx = 0;
+    var count = 0;
+    var pos;
+    var firstMark = null;
+    while ((pos = lower.indexOf(ql, idx)) >= 0) {
+      if (pos > idx) studioPrevBody.appendChild(document.createTextNode(text.slice(idx, pos)));
+      var mk = document.createElement('mark');
+      mk.textContent = text.slice(pos, pos + q.length);
+      studioPrevBody.appendChild(mk);
+      if (!firstMark) firstMark = mk;
+      count++;
+      idx = pos + q.length;
+    }
+    if (idx < text.length) studioPrevBody.appendChild(document.createTextNode(text.slice(idx)));
+    studioPrevMatchInfo.textContent = count ? count.toLocaleString('ko-KR') + '곳 일치' : '일치 없음';
+    if (firstMark) {
+      studioPrevBody.scrollTop = Math.max(0, firstMark.offsetTop - studioPrevBody.clientHeight / 3);
+    }
+    return count;
+  }
+
+  function refreshStudioPrevUI() {
+    var text = appliedPresetText();
+    var len = text.length;
+    if (!len) {
+      studioPrevTools.hidden = true;
+      prevPanelOpen = false;
+      studioPrevPanel.hidden = true;
+      studioPrevToggle.setAttribute('aria-expanded', 'false');
+      studioPrevSearch.value = '';
+      studioPrevMatchInfo.textContent = '';
+      studioPrevBody.innerHTML = '';
+      return;
+    }
+    studioPrevTools.hidden = false;
+    studioPrevToggle.textContent = (prevPanelOpen ? '📖 앞 내용 접기' : '📖 앞 내용 보기') + ' (' + len.toLocaleString('ko-KR') + '자)';
+    studioPrevToggle.setAttribute('aria-expanded', prevPanelOpen ? 'true' : 'false');
+    if (prevPanelOpen) {
+      var top = studioPrevBody.scrollTop;
+      var hadQuery = !!studioPrevSearch.value.trim();
+      renderPrevReader(studioPrevSearch.value);
+      if (!hadQuery) studioPrevBody.scrollTop = top;
+    }
+  }
+
+  on(studioPrevToggle, 'click', function () {
+    if (!appliedPresetText()) return;
+    prevPanelOpen = !prevPanelOpen;
+    studioPrevPanel.hidden = !prevPanelOpen;
+    studioPrevToggle.setAttribute('aria-expanded', prevPanelOpen ? 'true' : 'false');
+    studioPrevToggle.textContent = (prevPanelOpen ? '📖 앞 내용 접기' : '📖 앞 내용 보기') + ' (' + appliedPresetText().length.toLocaleString('ko-KR') + '자)';
+    if (prevPanelOpen) {
+      renderPrevReader(studioPrevSearch.value);
+      if (!studioPrevSearch.value.trim()) studioPrevBody.scrollTop = studioPrevBody.scrollHeight;
+    }
+  });
+  on(studioPrevSearch, 'input', function () {
+    if (!prevPanelOpen) return;
+    renderPrevReader(studioPrevSearch.value);
+  });
+  on(studioPrevTopBtn, 'click', function () { studioPrevBody.scrollTop = 0; });
+  on(studioPrevBottomBtn, 'click', function () { studioPrevBody.scrollTop = studioPrevBody.scrollHeight; });
+  on(usePrevTextChk, 'change', function () {
+    referPrevText = !!usePrevTextChk.checked;
+    safeSet(LS.referPrev, referPrevText ? '1' : '0');
+    toast(referPrevText ? 'AI가 앞 내용을 함께 참고합니다.' : '앞 내용은 AI에게 보내지 않습니다. (확인용으로만 보기)');
   });
 
   function updateStudioPresetChips() {
@@ -1409,6 +1643,13 @@
       var active = selectedPresetId === p.id;
       b.className = 'chip' + (active ? ' active' : '');
       b.textContent = p.title || '(제목 없음)';
+      var curLen = ((p.currentText || '').trim()).length;
+      if (curLen) {
+        var ex = document.createElement('span');
+        ex.className = 'chip-extra';
+        ex.textContent = ' · 본문 ' + curLen.toLocaleString('ko-KR') + '자';
+        b.appendChild(ex);
+      }
       b.title = p.title || '';
       b.setAttribute('aria-pressed', active ? 'true' : 'false');
       on(b, 'click', function () { setSelectedPreset(p.id); });
@@ -1416,6 +1657,7 @@
     });
 
     studioPresetHint.hidden = presets.length > 0;
+    refreshStudioPrevUI();
   }
 
   function updatePresetTabs() {
@@ -1437,6 +1679,13 @@
       sp.className = 'ptab-title';
       sp.textContent = p.title || '(제목 없음)';
       b.appendChild(sp);
+      var curLen = ((p.currentText || '').trim()).length;
+      if (curLen) {
+        var ex = document.createElement('span');
+        ex.className = 'ptab-extra';
+        ex.textContent = '· 본문 ' + curLen.toLocaleString('ko-KR') + '자';
+        b.appendChild(ex);
+      }
       on(b, 'click', function () { trySelectPreset(p.id); });
       presetTabs.appendChild(b);
     });
@@ -1469,6 +1718,10 @@
     pCharacters.value = p ? p.characters : '';
     pRelation.value = p ? p.relationship : '';
     pStyle.value = p ? p.style : '';
+    pCurrentText.value = p ? (p.currentText || '') : '';
+    pCurrentFileInfo.hidden = true;
+    pCurrentFileInfo.textContent = '';
+    updateCurrentCount();
     editorSnapshot = fieldsSnapshot();
     presetEditor.hidden = false;
     presetEditorTitle.textContent = p ? '설정집 편집' : '새 설정집 만들기';
@@ -1501,8 +1754,11 @@
       title: title,
       characters: pCharacters.value.trim(),
       relationship: pRelation.value.trim(),
-      style: pStyle.value.trim()
+      style: pStyle.value.trim(),
+      currentText: pCurrentText.value.trim()
     };
+    pCurrentText.value = data.currentText;
+    updateCurrentCount();
     var isNew = !editingPresetId;
     if (!isNew) {
       presets = presets.map(function (x) {
@@ -1666,6 +1922,23 @@
       if (p.relationship) lines.push('관계·성격: ' + p.relationship);
       if (p.style) lines.push('문체 규칙: ' + p.style);
       parts.push(lines.join('\n'));
+      var prev = (p.currentText || '').trim();
+      if (prev && referPrevText) {
+        var blk = ['[지금까지의 글 / 앞 내용]'];
+        blk.push('아래는 사용자가 지금까지 쓴 본문이다. 인물·설정·문체·전개의 일관성을 위해 참고하되, 요청 없이 그대로 반복하지 않는다.');
+        if (prev.length > MAX_RECENT_CHARS) {
+          var tail = prev.slice(prev.length - MAX_RECENT_CHARS);
+          // 남은 앞쪽 문자가 서로게이트 페어의 뒷부분이면 한 글자 더 잘라 문자가 깨지지 않게 한다
+          var firstCode = tail.charCodeAt(0);
+          if (firstCode >= 0xDC00 && firstCode <= 0xDFFF) tail = tail.slice(1);
+          blk.push('※ 전체 ' + prev.length.toLocaleString('ko-KR') + '자 중 용량 제한으로 앞부분은 생략하고, 가장 최근 ' + MAX_RECENT_CHARS.toLocaleString('ko-KR') + '자만 아래에 담았다.');
+          blk.push('…(앞부분 생략)…');
+          blk.push(tail);
+        } else {
+          blk.push(prev);
+        }
+        parts.push(blk.join('\n'));
+      }
     }
     return parts.join('\n\n');
   }
@@ -2157,6 +2430,7 @@
     updateEngineUI();
     fillSettingsUI();
     updateStatusBar();
+    usePrevTextChk.checked = referPrevText;
     if (!findPreset(selectedPresetId)) {
       selectedPresetId = '';
       safeRemove(LS.selected);
